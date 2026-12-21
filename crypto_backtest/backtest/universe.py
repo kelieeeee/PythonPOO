@@ -1,0 +1,67 @@
+"""Univers d'investissement : quels actifs sont éligibles à une date de rebalancement.
+
+Règle unique, appliquée partout de la même façon : un actif est éligible à la date t si
+  1. il appartient à l'univers (marché entier ou thème CoinGecko choisi) ;
+  2. il a un prix à la date t ;
+  3. il a au moins `max(min_history_days, required_history)` prix observés jusqu'à t inclus.
+Seules les données antérieures ou égales à t sont lues (pas d'anticipation!!).
+"""
+from abc import ABC, abstractmethod
+
+import pandas as pd
+
+from crypto_backtest.data.base import DataSource
+from crypto_backtest.exceptions import ConfigError, DataNotFoundError
+
+
+class Universe(ABC):
+    """Classe abstraite : une sous-classe dit d'où viennent les candidats."""
+
+    def __init__(self, min_history_days: int = 30):
+        if min_history_days < 1:
+            raise ConfigError(f"min_history_days doit être >= 1 (reçu : {min_history_days}).")
+        self.min_history_days = min_history_days
+
+    @abstractmethod
+    def candidates(self, prices: pd.DataFrame) -> list[str]:
+        """Paires qui appartiennent à l'univers (avant filtres de données)."""
+
+    def eligible(self, prices: pd.DataFrame, date, required_history: int = 0) -> list[str]:
+        """Paires éligibles à `date`. `required_history` = historique exigé par la sélection
+        (lookback de volatilité, L du momentum) : on prend le maximum avec min_history_days."""
+        date = pd.Timestamp(date)
+        if date not in prices.index:
+            raise DataNotFoundError(f"Pas de prix à la date {date.date()}.")
+        needed = max(self.min_history_days, required_history)
+        window = prices.loc[:date, self.candidates(prices)]      # on ne regarde jamais ce qu'il se passe après `date`
+        enough_history = window.count() >= needed                # nb de prix observés
+        has_price_today = window.iloc[-1].notna()
+        return window.columns[enough_history & has_price_today].tolist()
+
+
+class MarketUniverse(Universe):
+    """Toutes les paires disponibles."""
+
+    def candidates(self, prices: pd.DataFrame) -> list[str]:
+        return list(prices.columns)
+
+
+class ThemeUniverse(Universe):
+    """Paires appartenant à au moins un des thèmes CoinGecko demandés (union)."""
+
+    def __init__(self, themes: str | list[str], data_source: DataSource,
+                 min_history_days: int = 30):
+        super().__init__(min_history_days)
+        self.themes = [themes] if isinstance(themes, str) else list(themes)
+        if not self.themes:
+            raise ConfigError("Au moins un thème est requis.")
+        members: dict[str, None] = {}   # un dict garde l'ordre et supprime les doublons
+        for theme in self.themes:
+            members.update(dict.fromkeys(data_source.get_theme_members(theme)))
+        self._members = list(members)
+        if not self._members:
+            raise DataNotFoundError(
+                f"Les thèmes {self.themes} ne contiennent aucun actif coté en USDT sur Binance.")
+
+    def candidates(self, prices: pd.DataFrame) -> list[str]:
+        return [p for p in self._members if p in prices.columns]

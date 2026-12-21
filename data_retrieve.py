@@ -50,3 +50,5 @@ prices.to_csv(DATA_DIR / "prices.csv")
 print(f"\nprices.csv : {prices.shape[0]} dates x {prices.shape[1]} paires")
 if failed:
     print("Paires en échec :", failed)
+
+
