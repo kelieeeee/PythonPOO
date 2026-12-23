@@ -2,3 +2,8 @@
 import crypto_backtest.backtest.selections
 import crypto_backtest.backtest.weightings
 import crypto_backtest.backtest.constraints
+
+from crypto_backtest.backtest.engine import run_backtest  # noqa: E402  (après l'enregistrement)
+from crypto_backtest.backtest.results import BacktestResult  # noqa: E402
+
+__all__ = ["run_backtest", "BacktestResult"]
