@@ -44,7 +44,7 @@ def _build_source(cfg: dict) -> DataSource:
     raise ConfigError(f"Source de données inconnue : '{kind}' (csv ou api).")
 
 
-def _build_universe(cfg: dict, source: DataSource) -> Universe:
+def build_universe(cfg: dict, source: DataSource) -> Universe:
     params = dict(cfg)
     kind = params.pop("type", "market")
     min_history = params.get("min_history_days", 30)
@@ -108,7 +108,7 @@ def run_backtest(config: dict, source: DataSource | None = None) -> BacktestResu
     selection = build("selection", config["strategy"]["selection"])
     weighting = build("weighting", config["strategy"]["weighting"])
     constraints = [build("constraint", c) for c in config["strategy"].get("constraints", [])]
-    universe = _build_universe(config["universe"], source)
+    universe = build_universe(config["universe"], source)
 
     prices = source.get_prices("2000-01-01", config["end"])
     dates = prices.loc[config["start"]:config["end"]].index

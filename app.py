@@ -18,6 +18,7 @@ import streamlit as st
 import crypto_backtest.backtest  # noqa: F401  (enregistre les briques dans le registre)
 from crypto_backtest.backtest import BacktestResult, run_backtest
 from crypto_backtest.backtest.base import MarketData, build, available, label
+from crypto_backtest.backtest.engine import build_universe, target_weights
 from crypto_backtest.backtest.universe import MarketUniverse, ThemeUniverse
 from crypto_backtest.data import CsvDataSource
 from crypto_backtest.exceptions import BacktestError, ConfigError, DataNotFoundError
@@ -137,11 +138,6 @@ config = {
 
 
 # ------------------------------------------------------------------ construction et validation
-def build_universe(cfg: dict):
-    if cfg["type"] == "theme":
-        return ThemeUniverse(cfg["themes"], source, cfg["min_history_days"])   # ConfigError si liste vide
-    return MarketUniverse(cfg["min_history_days"])
-
 
 def build_strategy(cfg: dict):
     return (build("selection", cfg["selection"]), build("weighting", cfg["weighting"]),
@@ -152,7 +148,7 @@ def validate(cfg: dict) -> None:
     """Construit toutes les briques (les erreurs de paramètres sortent ici) et teste la période."""
     if pd.Timestamp(cfg["start"]) >= pd.Timestamp(cfg["end"]):
         raise ConfigError("La date de début doit précéder la date de fin.")
-    build_universe(cfg["universe"])
+    build_universe(cfg["universe"],source)
     build_strategy(cfg["strategy"])
     source.get_prices(cfg["start"], cfg["end"])
     if needs_market_cap:
@@ -163,7 +159,7 @@ def compute_weights(cfg: dict, date) -> tuple[pd.Series, int]:
     """Aperçu : univers -> sélection -> poids -> contraintes à une seule date."""
     date = pd.Timestamp(date)
     selection, weighting, constraints = build_strategy(cfg["strategy"])
-    universe = build_universe(cfg["universe"])
+    universe = build_universe(cfg["universe"],source)
 
     prices = source.get_prices("2000-01-01", date)           # jamais de données après `date`
     caps = source.get_market_caps(date, date) if needs_market_cap else pd.DataFrame()
