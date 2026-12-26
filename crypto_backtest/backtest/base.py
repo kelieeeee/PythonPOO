@@ -64,6 +64,14 @@ def price_window(date: pd.Timestamp, pairs: list[str], data: MarketData, length:
 # --- c'est ce qui traduit la configuration (input) en nos classe ---
 _REGISTRY: dict[str, dict[str, type]] = {"selection": {}, "weighting": {}, "constraint": {}}
 
+def available(kind: str) -> list[str]:
+    """Noms des briques enregistrées par les décorateurs."""
+    return list(_REGISTRY[kind])
+
+
+def label(kind: str, name: str) -> str:
+    """Nom affiché d'une brique, ou son nom technique si elle n'en a pas."""
+    return getattr(_REGISTRY[kind][name], "label", name)
 
 def _register(kind: str, name: str):
     def decorator(cls):

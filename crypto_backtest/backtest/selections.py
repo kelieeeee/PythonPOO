@@ -10,7 +10,7 @@ from crypto_backtest.exceptions import (ConfigError, DataNotFoundError,
 @register_selection("top_market_cap")
 class TopMarketCap(Selection):
     """Les N plus grosses capitalisations à la date de rebalancement."""
-
+    label = "Plus grosses market caps"
     requires_market_cap = True
     def __init__(self, n: int):
         if n < 1:
@@ -42,6 +42,7 @@ def _check_params(n: int, lookback: int) -> None:
 @register_selection("momentum")
 class Momentum(Selection):
     """Les N meilleurs rendements sur `lookback` jours."""
+    label = "Momentum (meilleurs rendements)"
 
     def __init__(self, n: int, lookback: int):
         _check_params(n, lookback)
@@ -60,7 +61,7 @@ class Momentum(Selection):
 @register_selection("low_volatility")
 class LowVolatility(Selection):
     """Les N actifs de plus faible volatilité sur `lookback` jours."""
-
+    label = "Plus faible volatilité"
     def __init__(self, n: int, lookback: int):
         _check_params(n, lookback)
         self.n = n

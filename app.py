@@ -18,7 +18,7 @@ import streamlit as st
 import crypto_backtest.backtest  # noqa: F401  (enregistre les briques dans le registre)
 from crypto_backtest.backtest import BacktestResult, run_backtest
 from crypto_backtest.backtest.engine import uses_market_cap, with_market_cap
-from crypto_backtest.backtest.base import MarketData, build
+from crypto_backtest.backtest.base import MarketData, build, available, label
 from crypto_backtest.backtest.universe import MarketUniverse, ThemeUniverse
 from crypto_backtest.data import CsvDataSource
 from crypto_backtest.exceptions import BacktestError, ConfigError, DataNotFoundError
@@ -28,16 +28,9 @@ MARKET_CAPS_FILE = "marketcap.csv"          # le défaut de CsvDataSource est "m
 
 REBALANCE = {"Quotidien": "daily", "Hebdomadaire": "weekly", "Mensuel": "monthly",
              "Trimestriel": "quarterly"}
-LABELS = {
-    "top_market_cap": "Plus grosses market caps",
-    "momentum": "Momentum (meilleurs rendements)",
-    "low_volatility": "Plus faible volatilité",
-    "equal": "Équipondérée",
-    "market_cap": "Pondérée par la market cap",
-    "inverse_volatility": "Inverse de la volatilité",
-}
-ALL_SELECTIONS = ["top_market_cap", "momentum", "low_volatility"]
-ALL_WEIGHTINGS = ["equal", "market_cap", "inverse_volatility"]
+
+ALL_SELECTIONS = available("selection")
+ALL_WEIGHTINGS = available("weighting")
 # Les trois familles de l'énoncé = trois configurations de départ. Toutes les briques restent
 # choisissables dans chacune : c'est ainsi qu'on les combine (ex. thème + momentum + market cap).
 FAMILIES = {
@@ -97,14 +90,16 @@ else:
     universe_cfg["type"] = "market"
 
 sel_type = st.sidebar.selectbox("Sélection", ALL_SELECTIONS, index=ALL_SELECTIONS.index(spec["selection"]),
-                                format_func=LABELS.get, key=f"sel_{family}")
+                                format_func=lambda x: label("selection", x), key=f"sel_{family}")
+
 selection_cfg = {"type": sel_type, "n": int(st.sidebar.number_input(
     "Nombre d'actifs (N)", 1, 200, spec["n"], key=f"n_{family}"))}
 if sel_type in ("momentum", "low_volatility"):
     selection_cfg["lookback"] = int(st.sidebar.number_input("Lookback sélection (jours)", 1, 365, 30))
 
 w_type = st.sidebar.selectbox("Pondération", ALL_WEIGHTINGS, index=ALL_WEIGHTINGS.index(spec["weighting"]),
-                              format_func=LABELS.get, key=f"w_{family}")
+                              format_func=lambda x: label("weighting", x), key=f"w_{family}")
+
 weighting_cfg = {"type": w_type}
 if w_type == "inverse_volatility":
     weighting_cfg["lookback"] = int(st.sidebar.number_input("Lookback pondération (jours)", 1, 365, 30))
