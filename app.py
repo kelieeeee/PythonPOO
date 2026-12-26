@@ -17,6 +17,7 @@ import streamlit as st
 
 import crypto_backtest.backtest  # noqa: F401  (enregistre les briques dans le registre)
 from crypto_backtest.backtest import BacktestResult, run_backtest
+from crypto_backtest.backtest.engine import with_market_cap
 from crypto_backtest.backtest.base import MarketData, build
 from crypto_backtest.backtest.universe import MarketUniverse, ThemeUniverse
 from crypto_backtest.data import CsvDataSource
@@ -35,14 +36,14 @@ LABELS = {
     "market_cap": "Pondérée par la market cap",
     "inverse_volatility": "Inverse de la volatilité",
 }
-# Les trois familles de l'énoncé = trois jeux de briques autorisées (rien de plus : c'est de la config)
+ALL_SELECTIONS = ["top_market_cap", "momentum", "low_volatility"]
+ALL_WEIGHTINGS = ["equal", "market_cap", "inverse_volatility"]
+# Les trois familles de l'énoncé = trois configurations de départ. Toutes les briques restent
+# choisissables dans chacune : c'est ainsi qu'on les combine (ex. thème + momentum + market cap).
 FAMILIES = {
-    "Indice de marché": {"universe": "market", "selections": ["top_market_cap"],
-                         "weightings": ["market_cap", "equal"]},
-    "Indice thématique": {"universe": "theme", "selections": ["top_market_cap"],
-                          "weightings": ["market_cap", "equal"]},
-    "Quantitatif long-only": {"universe": "choice", "selections": ["momentum", "low_volatility"],
-                              "weightings": ["equal", "inverse_volatility"]},
+    "Indice de marché": {"universe": "market", "selection": "top_market_cap", "weighting": "market_cap", "n": 10},
+    "Indice thématique": {"universe": "theme", "selection": "top_market_cap", "weighting": "market_cap", "n": 5},
+    "Quantitatif long-only": {"universe": "market", "selection": "momentum", "weighting": "equal", "n": 10},
 }
 # Briques qui lisent la market cap (donc limitées à ~365 jours d'historique).
 NEEDS_MARKET_CAP = {"selection": {"top_market_cap"}, "weighting": {"market_cap"}}
@@ -81,13 +82,13 @@ prices_first, prices_last = prices_all.index.min().date(), prices_all.index.max(
 
 # ------------------------------------------------------------------ 1. stratégie
 st.sidebar.header("1. Stratégie")
-family = st.sidebar.selectbox("Famille", list(FAMILIES))
+family = st.sidebar.selectbox("Famille (point de départ)", list(FAMILIES))
 spec = FAMILIES[family]
 
 universe_cfg: dict = {"min_history_days": st.sidebar.slider("Historique minimal (jours)", 1, 365, 30)}
-mode = spec["universe"]
-if mode == "choice":
-    mode = "theme" if st.sidebar.radio("Univers", ["Tout le marché", "Thème(s)"]) == "Thème(s)" else "market"
+mode = "theme" if st.sidebar.radio(
+    "Univers", ["Tout le marché", "Thème(s)"], index=int(spec["universe"] == "theme"),
+    key=f"univers_{family}") == "Thème(s)" else "market"
 if mode == "theme":
     universe_cfg["type"] = "theme"
     universe_cfg["themes"] = st.sidebar.multiselect(
@@ -95,13 +96,15 @@ if mode == "theme":
 else:
     universe_cfg["type"] = "market"
 
-sel_type = st.sidebar.selectbox("Sélection", spec["selections"], format_func=LABELS.get)
-default_n = 5 if family == "Indice thématique" else 10          # un thème contient souvent peu d'actifs
-selection_cfg = {"type": sel_type, "n": int(st.sidebar.number_input("Nombre d'actifs (N)", 1, 200, default_n))}
+sel_type = st.sidebar.selectbox("Sélection", ALL_SELECTIONS, index=ALL_SELECTIONS.index(spec["selection"]),
+                                format_func=LABELS.get, key=f"sel_{family}")
+selection_cfg = {"type": sel_type, "n": int(st.sidebar.number_input(
+    "Nombre d'actifs (N)", 1, 200, spec["n"], key=f"n_{family}"))}
 if sel_type in ("momentum", "low_volatility"):
     selection_cfg["lookback"] = int(st.sidebar.number_input("Lookback sélection (jours)", 1, 365, 30))
 
-w_type = st.sidebar.selectbox("Pondération", spec["weightings"], format_func=LABELS.get)
+w_type = st.sidebar.selectbox("Pondération", ALL_WEIGHTINGS, index=ALL_WEIGHTINGS.index(spec["weighting"]),
+                              format_func=LABELS.get, key=f"w_{family}")
 weighting_cfg = {"type": w_type}
 if w_type == "inverse_volatility":
     weighting_cfg["lookback"] = int(st.sidebar.number_input("Lookback pondération (jours)", 1, 365, 30))
@@ -173,7 +176,7 @@ def compute_weights(cfg: dict, date) -> tuple[pd.Series, int]:
     data = MarketData(prices=prices, market_caps=caps)
 
     required = max(selection.required_history, weighting.required_history)
-    pairs = universe.eligible(prices, date, required)
+    pairs = with_market_cap(universe.eligible(prices, date, required), date, caps)
     if not pairs:
         raise DataNotFoundError(f"Aucun actif éligible au {date.date()}.")
     weights = weighting.weights(date, selection.select(date, pairs, data), data)
