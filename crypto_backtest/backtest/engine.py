@@ -87,13 +87,23 @@ def rebalance_dates(index: pd.DatetimeIndex, frequency: str) -> set[pd.Timestamp
 
 
 # ------------------------------------------------------------------ poids cibles à une date
+def with_market_cap(pairs: list[str], date, market_caps: pd.DataFrame | None) -> list[str]:
+    """Quand une brique lit la market cap, seuls les actifs qui en ont une à `date` restent candidats.
+    Permet de combiner par exemple low_volatility (qui ne regarde que les prix) avec la pondération
+    market_cap : sans ce filtre, un actif retenu sans market cap ferait planter la pondération."""
+    if market_caps is None or market_caps.empty or date not in market_caps.index:
+        return pairs
+    row = market_caps.loc[date, market_caps.columns.intersection(pairs)]
+    return row.dropna().index.tolist()
+
+
 def _target_weights(date, prices, market_caps, universe, selection, weighting, constraints) -> pd.Series:
     prices = prices.loc[:date]
     caps = market_caps.loc[:date] if market_caps is not None else pd.DataFrame()
     data = MarketData(prices=prices, market_caps=caps)
 
     required = max(selection.required_history, weighting.required_history)
-    pairs = universe.eligible(prices, date, required)
+    pairs = with_market_cap(universe.eligible(prices, date, required), date, caps)
     if not pairs:
         raise DataNotFoundError(f"Aucun actif éligible au {date.date()}.")
 
