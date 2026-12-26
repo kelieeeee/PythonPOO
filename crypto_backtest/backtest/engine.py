@@ -57,10 +57,6 @@ def _build_universe(cfg: dict, source: DataSource) -> Universe:
     raise ConfigError(f"Univers inconnu : '{kind}' (market ou theme).")
 
 
-def uses_market_cap(*bricks) -> bool:
-    """True si l'une des briques lit les market caps (drapeau `requires_market_cap`)."""
-    return any(b.requires_market_cap for b in bricks)
-
 def _check_config(config: dict) -> None:
     for key in ("start", "end", "universe", "strategy"):
         if key not in config:
@@ -87,26 +83,15 @@ def rebalance_dates(index: pd.DatetimeIndex, frequency: str) -> set[pd.Timestamp
 
 
 # ------------------------------------------------------------------ poids cibles à une date
-def with_market_cap(pairs: list[str], date, market_caps: pd.DataFrame | None) -> list[str]:
-    """Quand une brique lit la market cap, seuls les actifs qui en ont une à `date` restent candidats.
-    Permet de combiner par exemple low_volatility (qui ne regarde que les prix) avec la pondération
-    market_cap : sans ce filtre, un actif retenu sans market cap ferait planter la pondération."""
-    if market_caps is None or market_caps.empty or date not in market_caps.index:
-        return pairs
-    row = market_caps.loc[date, market_caps.columns.intersection(pairs)]
-    return row.dropna().index.tolist()
 
-
-def _target_weights(date, prices, market_caps, universe, selection, weighting, constraints) -> pd.Series:
+def target_weights(date, prices, market_caps, universe, selection, weighting, constraints) -> pd.Series:
     prices = prices.loc[:date]
-    caps = market_caps.loc[:date] if market_caps is not None else pd.DataFrame()
-    data = MarketData(prices=prices, market_caps=caps)
+    caps = market_caps.loc[:date] if market_caps is not None else None
+    data = MarketData(prices=prices, market_caps=caps if caps is not None else pd.DataFrame())
 
     required = max(selection.required_history, weighting.required_history)
-    pairs = with_market_cap(universe.eligible(prices, date, required), date, caps)
-    if not pairs:
-        raise DataNotFoundError(f"Aucun actif éligible au {date.date()}.")
-
+    pairs = universe.eligible(prices, date, required, market_caps=caps)
+    
     weights = weighting.weights(date, selection.select(date, pairs, data), data)
     for constraint in constraints:
         weights = constraint.apply(weights)
@@ -131,9 +116,9 @@ def run_backtest(config: dict, source: DataSource | None = None) -> BacktestResu
         raise DataNotFoundError(f"Moins de 2 dates de prix entre {config['start']} et {config['end']}.")
 
     market_caps = None
-    if uses_market_cap(selection, weighting):
-        # MarketCapHistoryUnavailableError si la période dépasse la fenêtre de 365 jours
+    if selection.requires_market_cap or weighting.requires_market_cap: #cad si une des briques (sélection ou pondération) a besoin de market cap
         market_caps = source.get_market_caps(dates[0], dates[-1])
+
 
     # un prix manquant en cours de route = prix inchangé (rendement nul), jamais de NaN dans les rendements
     returns = prices.ffill().pct_change(fill_method=None).fillna(0.0)
@@ -151,7 +136,7 @@ def run_backtest(config: dict, source: DataSource | None = None) -> BacktestResu
             level *= 1 + portfolio_return
             weights = weights * (1 + r) / (1 + portfolio_return)
         if date in rebalances:
-            target = _target_weights(date, prices, market_caps, universe, selection, weighting, constraints)
+            target = target_weights(date, prices, market_caps, universe, selection, weighting, constraints)
             targets[date] = target.reindex(columns, fill_value=0.0)
             weights = targets[date].to_numpy()
         levels.append(level)

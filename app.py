@@ -17,7 +17,6 @@ import streamlit as st
 
 import crypto_backtest.backtest  # noqa: F401  (enregistre les briques dans le registre)
 from crypto_backtest.backtest import BacktestResult, run_backtest
-from crypto_backtest.backtest.engine import uses_market_cap, with_market_cap
 from crypto_backtest.backtest.base import MarketData, build, available, label
 from crypto_backtest.backtest.universe import MarketUniverse, ThemeUniverse
 from crypto_backtest.data import CsvDataSource
@@ -38,8 +37,7 @@ FAMILIES = {
     "Indice thématique": {"universe": "theme", "selection": "top_market_cap", "weighting": "market_cap", "n": 5},
     "Quantitatif long-only": {"universe": "market", "selection": "momentum", "weighting": "equal", "n": 10},
 }
-# Briques qui lisent la market cap (donc limitées à ~365 jours d'historique).
-NEEDS_MARKET_CAP = {"selection": {"top_market_cap"}, "weighting": {"market_cap"}}
+
 
 st.set_page_config(page_title="Backtest crypto", layout="wide")
 st.title("Backtest de stratégies crypto long-only")
@@ -108,7 +106,8 @@ constraints_cfg = []
 if st.sidebar.checkbox("Poids maximal par actif", value=True):
     constraints_cfg.append({"type": "max_weight", "limit": st.sidebar.slider("Poids max (%)", 5, 100, 30) / 100})
 
-needs_market_cap = uses_market_cap(build("selection", selection_cfg), build("weighting", weighting_cfg))
+_sel, _wgt = build("selection", selection_cfg), build("weighting", weighting_cfg)
+needs_market_cap = _sel.requires_market_cap or _wgt.requires_market_cap
 
 # ------------------------------------------------------------------ 2. période et paramètres généraux
 st.sidebar.header("2. Période")
@@ -171,7 +170,7 @@ def compute_weights(cfg: dict, date) -> tuple[pd.Series, int]:
     data = MarketData(prices=prices, market_caps=caps)
 
     required = max(selection.required_history, weighting.required_history)
-    pairs = with_market_cap(universe.eligible(prices, date, required), date, caps)
+    pairs = universe.eligible(prices, date, required, market_caps=caps if needs_market_cap else None)
     if not pairs:
         raise DataNotFoundError(f"Aucun actif éligible au {date.date()}.")
     weights = weighting.weights(date, selection.select(date, pairs, data), data)

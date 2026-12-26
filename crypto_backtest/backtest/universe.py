@@ -26,18 +26,21 @@ class Universe(ABC):
     def candidates(self, prices: pd.DataFrame) -> list[str]:
         """Paires qui appartiennent à l'univers (avant filtres de données)."""
 
-    def eligible(self, prices: pd.DataFrame, date, required_history: int = 0) -> list[str]:
-        """Paires éligibles à `date`. `required_history` = historique exigé par la sélection
-        (lookback de volatilité, L du momentum) : on prend le maximum avec min_history_days."""
+
+    def eligible(self, prices: pd.DataFrame, date, required_history: int = 0,
+                 market_caps: pd.DataFrame | None = None) -> list[str]:
+        """Paires éligibles à `date`. `required_history` = historique exigé par les briques.
+        Si `market_caps` est fourni (une brique les utilise), il faut aussi une market cap à `date`."""
         date = pd.Timestamp(date)
         if date not in prices.index:
             raise DataNotFoundError(f"Pas de prix à la date {date.date()}.")
         needed = max(self.min_history_days, required_history)
-        window = prices.loc[:date, self.candidates(prices)]      # on ne regarde jamais ce qu'il se passe après `date`
-        enough_history = window.count() >= needed                # nb de prix observés
-        has_price_today = window.iloc[-1].notna()
-        return window.columns[enough_history & has_price_today].tolist()
-
+        window = prices.loc[:date, self.candidates(prices)]      # on ne regarde jamais après `date`
+        ok = (window.count() >= needed) & window.iloc[-1].notna()
+        if market_caps is not None and date in market_caps.index:
+            ok &= market_caps.loc[date].reindex(window.columns).notna()
+        return window.columns[ok].tolist()
+    
 
 class MarketUniverse(Universe):
     """Toutes les paires disponibles."""
