@@ -21,6 +21,7 @@ from crypto_backtest.backtest.base import MarketData, build, available, label
 from crypto_backtest.backtest.engine import build_universe, target_weights
 from crypto_backtest.backtest.universe import MarketUniverse, ThemeUniverse
 from crypto_backtest.data import CsvDataSource
+from crypto_backtest.data.api_source import ApiDataSource
 from crypto_backtest.exceptions import BacktestError, ConfigError, DataNotFoundError
 
 DATA_DIR = Path(os.getenv("CRYPTO_DATA_DIR", Path(__file__).parent / "data"))
@@ -45,32 +46,41 @@ st.title("Backtest de stratégies crypto long-only")
 
 
 # ------------------------------------------------------------------ chargement des données (1 seule fois)
-@st.cache_resource
-def get_source() -> CsvDataSource:
+data_source = st.sidebar.radio("Source de données", ["csv", "api"])
+symbols = None
+if data_source == "api":
+    text = st.sidebar.text_area(
+        "Paires à charger",
+        "BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, AVAXUSDT, "
+        "LINKUSDT, DOTUSDT, LTCUSDT, UNIUSDT")
+    symbols = tuple(s.strip().upper() for s in text.split(",") if s.strip())
+
+
+@st.cache_resource(ttl=3600)
+def get_source(kind: str, symbols: tuple | None):
+    if kind == "api":
+        return ApiDataSource(DATA_DIR / "api_cache", symbols=symbols)
     return CsvDataSource(DATA_DIR, market_caps_file=MARKET_CAPS_FILE)
 
 
-@st.cache_resource
-def load_prices() -> pd.DataFrame:
-    return get_source().get_prices("2000-01-01", "2100-01-01")
-
-
-@st.cache_data
-def load_market_cap_window() -> tuple[pd.Timestamp, pd.Timestamp]:
+def market_cap_window(kind: str):
+    if kind == "api":
+        today = pd.Timestamp.now("UTC").tz_localize(None).normalize()
+        return today - pd.Timedelta(days=364), today - pd.Timedelta(days=1)
     dates = pd.read_csv(DATA_DIR / MARKET_CAPS_FILE, usecols=["date"], parse_dates=["date"])["date"]
     return dates.min(), dates.max()
 
 
 try:
-    source = get_source()
-    prices_all = load_prices()
-    themes_available = source.list_themes()
-    mcap_first, mcap_last = load_market_cap_window()
+    source = get_source(data_source, symbols)
+    with st.spinner("Chargement des données…"):
+        prices_all = source.get_prices("2000-01-01", "2100-01-01")
+        themes_available = source.list_themes()
+    mcap_first, mcap_last = market_cap_window(data_source)
 except (BacktestError, OSError, ValueError) as exc:
-    st.error(f"Impossible de charger les données depuis {DATA_DIR} : {exc}")
+    st.error(f"Impossible de charger les données : {exc}")
     st.stop()
 prices_first, prices_last = prices_all.index.min().date(), prices_all.index.max().date()
-
 
 # ------------------------------------------------------------------ 1. stratégie
 st.sidebar.header("1. Stratégie")
@@ -126,7 +136,6 @@ end = st.sidebar.date_input("Fin", value=max_date, min_value=min_date, max_value
 rebalance = REBALANCE[st.sidebar.selectbox("Rebalancement", list(REBALANCE), index=2)]
 initial_value = st.sidebar.number_input("Valeur initiale du track record", min_value=1.0, value=100.0)
 risk_free_pct = st.sidebar.number_input("Taux sans risque annuel (%)", value=0.0, step=0.25)
-data_source = st.sidebar.radio("Source de données", ["csv", "api"], help="L'API n'est pas encore branchée")
 
 # ------------------------------------------------------------------ le dictionnaire de configuration
 config = {
@@ -136,7 +145,8 @@ config = {
     "strategy": {"selection": selection_cfg, "weighting": weighting_cfg, "constraints": constraints_cfg},
 }
 
-
+if symbols:
+    config["api_symbols"] = list(symbols)
 # ------------------------------------------------------------------ construction et validation
 
 def build_strategy(cfg: dict):
@@ -218,9 +228,6 @@ left.subheader("Configuration générée")
 left.json(config)
 
 right.subheader("Validation")
-if data_source == "api":
-    right.warning("La source API n'existe pas encore : utilisez 'csv'.")
-    st.stop()
 
 try:
     validate(config)
