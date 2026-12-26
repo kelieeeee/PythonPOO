@@ -17,7 +17,7 @@ import streamlit as st
 
 import crypto_backtest.backtest  # noqa: F401  (enregistre les briques dans le registre)
 from crypto_backtest.backtest import BacktestResult, run_backtest
-from crypto_backtest.backtest.engine import with_market_cap
+from crypto_backtest.backtest.engine import uses_market_cap, with_market_cap
 from crypto_backtest.backtest.base import MarketData, build
 from crypto_backtest.backtest.universe import MarketUniverse, ThemeUniverse
 from crypto_backtest.data import CsvDataSource
@@ -113,7 +113,7 @@ constraints_cfg = []
 if st.sidebar.checkbox("Poids maximal par actif", value=True):
     constraints_cfg.append({"type": "max_weight", "limit": st.sidebar.slider("Poids max (%)", 5, 100, 30) / 100})
 
-needs_market_cap = sel_type in NEEDS_MARKET_CAP["selection"] or w_type in NEEDS_MARKET_CAP["weighting"]
+needs_market_cap = uses_market_cap(build("selection", selection_cfg), build("weighting", weighting_cfg))
 
 # ------------------------------------------------------------------ 2. période et paramètres généraux
 st.sidebar.header("2. Période")

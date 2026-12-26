@@ -28,7 +28,8 @@ class MarketCapWeighting(Weighting):
                 f"{date.date()} : market cap manquante pour {row[row.isna()].index.tolist()}.")
         return row / row.sum()
 
-
+    requires_market_cap = True
+    
 @register_weighting("inverse_volatility")
 class InverseVolatilityWeighting(Weighting):
     """Poids proportionnels à 1 / volatilité sur `lookback` jours."""

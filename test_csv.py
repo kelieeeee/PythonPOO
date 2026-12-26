@@ -44,3 +44,28 @@ data = MarketData(prices, mcaps)
 sel = build("selection", {"type": "top_market_cap", "n": 10})
 date = mcaps.index[-1]
 print(sel.select(date, market.eligible(prices, date), data))
+
+
+
+ex1 = {   # thème DeFi, 5 meilleurs momentum sur 90 jours, équipondérés
+    "start": "2024-01-01", "end": "2026-12-20",      # adapte 'end' à ta dernière date de prix
+    "universe": {"type": "theme", "themes": ["decentralized-finance-defi"]},
+    "strategy": {
+        "selection": {"type": "momentum", "n": 5, "lookback": 90},
+        "weighting": {"type": "equal"},
+    },
+}
+ex2 = {   # thème Layer 1, 5 moins volatils, pondérés market cap, max 30 %
+    "start": "2025-12-01", "end": "2026-11-20",      # 'end' = dernière date de marketcap.csv
+    "universe": {"type": "theme", "themes": ["layer-1"]},
+    "strategy": {
+        "selection": {"type": "low_volatility", "n": 5, "lookback": 60},
+        "weighting": {"type": "market_cap"},
+        "constraints": [{"type": "max_weight", "limit": 0.3}],
+    },
+}
+
+from engine import run_backtest
+
+print(run_backtest(ex1))
+print(run_backtest(ex2))

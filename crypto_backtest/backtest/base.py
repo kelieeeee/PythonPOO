@@ -24,7 +24,7 @@ class Selection(ABC):
 
     #: historique de prix minimal dont la sélection a besoin (lookback, L...)
     required_history: int = 0
-
+    requires_market_cap: bool = False
     @abstractmethod
     def select(self, date: pd.Timestamp, pairs: list[str], data: MarketData) -> list[str]:
         """Paires retenues à `date`, avec les seules données disponibles à cette date."""
@@ -35,7 +35,8 @@ class Weighting(ABC):
 
     #: historique de prix minimal dont la pondération a besoin (ex. fenêtre de volatilité)
     required_history: int = 0
-
+    requires_market_cap: bool = False
+    
     @abstractmethod
     def weights(self, date: pd.Timestamp, selected: list[str], data: MarketData) -> pd.Series:
         """Poids cibles indexés par paire."""

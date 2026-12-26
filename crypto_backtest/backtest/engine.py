@@ -25,9 +25,7 @@ import pandas as pd
 
 from crypto_backtest.backtest.base import MarketData, build
 from crypto_backtest.backtest.results import BacktestResult, compute_metrics
-from crypto_backtest.backtest.selections import TopMarketCap
 from crypto_backtest.backtest.universe import MarketUniverse, ThemeUniverse, Universe
-from crypto_backtest.backtest.weightings import MarketCapWeighting
 from crypto_backtest.data import CsvDataSource
 from crypto_backtest.data.base import DataSource
 from crypto_backtest.exceptions import BacktestError, ConfigError, DataNotFoundError
@@ -59,11 +57,9 @@ def _build_universe(cfg: dict, source: DataSource) -> Universe:
     raise ConfigError(f"Univers inconnu : '{kind}' (market ou theme).")
 
 
-def _needs_market_cap(*bricks) -> bool:
-    """Une brique peut déclarer `requires_market_cap`, sinon on reconnaît les briques natives."""
-    native = (TopMarketCap, MarketCapWeighting)
-    return any(getattr(b, "requires_market_cap", isinstance(b, native)) for b in bricks)
-
+def uses_market_cap(*bricks) -> bool:
+    """True si l'une des briques lit les market caps (drapeau `requires_market_cap`)."""
+    return any(b.requires_market_cap for b in bricks)
 
 def _check_config(config: dict) -> None:
     for key in ("start", "end", "universe", "strategy"):
@@ -125,7 +121,7 @@ def run_backtest(config: dict, source: DataSource | None = None) -> BacktestResu
         raise DataNotFoundError(f"Moins de 2 dates de prix entre {config['start']} et {config['end']}.")
 
     market_caps = None
-    if _needs_market_cap(selection, weighting):
+    if uses_market_cap(selection, weighting):
         # MarketCapHistoryUnavailableError si la période dépasse la fenêtre de 365 jours
         market_caps = source.get_market_caps(dates[0], dates[-1])
 

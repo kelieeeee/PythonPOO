@@ -11,6 +11,7 @@ from crypto_backtest.exceptions import (ConfigError, DataNotFoundError,
 class TopMarketCap(Selection):
     """Les N plus grosses capitalisations à la date de rebalancement."""
 
+    requires_market_cap = True
     def __init__(self, n: int):
         if n < 1:
             raise ConfigError(f"n doit être >= 1 (reçu : {n}).")
