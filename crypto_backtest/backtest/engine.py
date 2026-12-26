@@ -23,11 +23,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+
 from crypto_backtest.backtest.base import MarketData, build
 from crypto_backtest.backtest.results import BacktestResult, compute_metrics
 from crypto_backtest.backtest.universe import MarketUniverse, ThemeUniverse, Universe
 from crypto_backtest.data import CsvDataSource
 from crypto_backtest.data.base import DataSource
+from crypto_backtest.data.api_source import ApiDataSource
 from crypto_backtest.exceptions import BacktestError, ConfigError, DataNotFoundError
 
 _PERIODS = {"weekly": "W", "monthly": "M", "quarterly": "Q"}
@@ -40,7 +42,7 @@ def _build_source(cfg: dict) -> DataSource:
         directory = cfg.get("data_dir") or os.getenv("CRYPTO_DATA_DIR") or Path.cwd() / "data"
         return CsvDataSource(directory, market_caps_file=cfg.get("market_caps_file", "marketcap.csv"))
     if kind == "api":
-        raise ConfigError("La source 'api' n'est pas encore disponible : utilisez 'csv'.")
+        return ApiDataSource(cfg.get("cache_dir", "data/api_cache"), symbols=cfg.get("api_symbols"))
     raise ConfigError(f"Source de données inconnue : '{kind}' (csv ou api).")
 
 
