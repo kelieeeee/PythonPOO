@@ -111,6 +111,10 @@ def _target_weights(date, prices, market_caps, universe, selection, weighting, c
     if not pairs:
         raise DataNotFoundError(f"Aucun actif éligible au {date.date()}.")
 
+    if market_caps is not None:   # une brique utilise la market cap : on ne garde que les actifs qui en ont une
+        row = caps.loc[date] if date in caps.index else pd.Series(dtype=float)
+        pairs = [p for p in pairs if pd.notna(row.get(p))]
+
     weights = weighting.weights(date, selection.select(date, pairs, data), data)
     for constraint in constraints:
         weights = constraint.apply(weights)
