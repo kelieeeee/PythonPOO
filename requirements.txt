@@ -1,0 +1,6 @@
+pandas
+numpy
+streamlit
+python-binance
+pycoingecko
+pytest
