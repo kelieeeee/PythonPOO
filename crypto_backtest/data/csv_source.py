@@ -12,7 +12,7 @@ from crypto_backtest.data.base import DataSource
 class CsvDataSource(DataSource):
     """Lit les CSV téléchargés : prices, market_caps, categories, mapping."""
 
-    def __init__(self, directory, prices_file="prices.csv", market_caps_file="market_caps.csv",
+    def __init__(self, directory, prices_file="prices.csv", market_caps_file="marketcap.csv",
                  themes_file="categories.csv", mapping_file="mapping.csv"):
         self.directory = Path(directory)
         self.prices_file = prices_file

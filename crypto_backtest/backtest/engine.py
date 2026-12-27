@@ -84,7 +84,7 @@ def rebalance_dates(index: pd.DatetimeIndex, frequency: str) -> set[pd.Timestamp
     return set(index.to_series().groupby(periods).first())
 
 
-# ------------------------------------------------------------------ poids cibles à une date
+# ------------------------------------------------------------------ poids cibles à une date de rebalancement
 
 def target_weights(date, prices, market_caps, universe, selection, weighting, constraints) -> pd.Series:
     prices = prices.loc[:date]
@@ -93,6 +93,8 @@ def target_weights(date, prices, market_caps, universe, selection, weighting, co
 
     required = max(selection.required_history, weighting.required_history)
     pairs = universe.eligible(prices, date, required, market_caps=caps)
+    if not pairs:
+        raise DataNotFoundError(f"Aucun actif éligible au {date.date()}.")
     
     weights = weighting.weights(date, selection.select(date, pairs, data), data)
     for constraint in constraints:

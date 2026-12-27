@@ -4,7 +4,6 @@ import pandas as pd
 from crypto_backtest.backtest.base import Constraint, register_constraint
 from crypto_backtest.exceptions import ConfigError
 
-# pour kelie : peut etre on devrait mettre un poids min as well ? idkkkkkk
 
 @register_constraint("max_weight")
 class MaxWeight(Constraint):
