@@ -23,16 +23,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-
 from crypto_backtest.backtest.base import MarketData, build
 from crypto_backtest.backtest.results import BacktestResult, compute_metrics
 from crypto_backtest.backtest.universe import MarketUniverse, ThemeUniverse, Universe
-from crypto_backtest.data import CsvDataSource
 from crypto_backtest.data.base import DataSource
+from crypto_backtest.data import CsvDataSource
 from crypto_backtest.data.api_source import ApiDataSource
 from crypto_backtest.exceptions import BacktestError, ConfigError, DataNotFoundError
 
-_PERIODS = {"weekly": "W", "monthly": "M", "quarterly": "Q"}
+_PERIODS = {"daily": "D", "weekly": "W", "monthly": "M", "quarterly": "Q"}
 
 
 # ------------------------------------------------------------------ construction depuis la config
@@ -45,17 +44,17 @@ def _build_source(cfg: dict) -> DataSource:
         return ApiDataSource(cfg.get("cache_dir", "data/api_cache"), symbols=cfg.get("api_symbols"))
     raise ConfigError(f"Source de données inconnue : '{kind}' (csv ou api).")
 
-
 def build_universe(cfg: dict, source: DataSource) -> Universe:
-    params = dict(cfg)
-    kind = params.pop("type", "market")
-    min_history = params.get("min_history_days", 30)
+    kind = cfg.get("type", "market")
+    min_history = cfg.get("min_history_days", 30)
+
     if kind == "market":
         return MarketUniverse(min_history)
     if kind == "theme":
-        if not params.get("themes"):
+        themes = cfg.get("themes")
+        if not themes:
             raise ConfigError("Un univers 'theme' demande une clé 'themes' non vide.")
-        return ThemeUniverse(params["themes"], source, min_history)
+        return ThemeUniverse(themes, source, min_history)
     raise ConfigError(f"Univers inconnu : '{kind}' (market ou theme).")
 
 
@@ -76,18 +75,14 @@ def _check_config(config: dict) -> None:
     if config.get("initial_value", 100.0) <= 0:
         raise ConfigError("initial_value doit être strictement positive.")
     freq = config.get("rebalance", "monthly")
-    if freq != "daily" and freq not in _PERIODS:
-        raise ConfigError(f"Fréquence inconnue : '{freq}'. Disponibles : daily, {', '.join(_PERIODS)}.")
-
+    if freq not in _PERIODS:
+        raise ConfigError(f"Fréquence inconnue : '{freq}'. Disponibles : {', '.join(_PERIODS)}.")
 
 # ------------------------------------------------------------------ calendrier
 def rebalance_dates(index: pd.DatetimeIndex, frequency: str) -> set[pd.Timestamp]:
     """Première date de chaque période (la date de début est toujours un rebalancement)."""
-    if frequency == "daily":
-        return set(index)
     periods = index.to_period(_PERIODS[frequency])
     return set(index.to_series().groupby(periods).first())
-
 
 # ------------------------------------------------------------------ poids cibles à une date de rebalancement
 
