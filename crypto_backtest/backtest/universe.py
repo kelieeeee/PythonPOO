@@ -4,7 +4,7 @@ Règle unique, appliquée partout de la même façon : un actif est éligible à
   1. il appartient à l'univers (marché entier ou thème CoinGecko choisi) ;
   2. il a un prix à la date t ;
   3. il a au moins `max(min_history_days, required_history)` prix observés jusqu'à t inclus.
-Seules les données antérieures ou égales à t sont lues (pas d'anticipation!!).
+Seules les données antérieures ou égales à t sont lues (pas d'anticipation).
 """
 from abc import ABC, abstractmethod
 

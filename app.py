@@ -14,14 +14,13 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-import crypto_backtest.backtest
 from crypto_backtest.backtest import BacktestResult, run_backtest
 from crypto_backtest.backtest.base import build, available, label, get_required_params
 from crypto_backtest.backtest.engine import build_universe, target_weights
 
 from crypto_backtest.data import CsvDataSource
 from crypto_backtest.data.api_source import ApiDataSource
-from crypto_backtest.exceptions import BacktestError, ConfigError, DataNotFoundError
+from crypto_backtest.exceptions import BacktestError, ConfigError
 
 
 DATA_DIR = Path(os.getenv("CRYPTO_DATA_DIR", Path(__file__).parent / "data"))

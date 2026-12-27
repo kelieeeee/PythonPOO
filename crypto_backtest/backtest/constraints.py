@@ -5,13 +5,6 @@ from crypto_backtest.backtest.base import Constraint, register_constraint
 from crypto_backtest.exceptions import ConfigError
 
 
-"""Contraintes sur les poids cibles."""
-import pandas as pd
-
-from crypto_backtest.backtest.base import Constraint, register_constraint
-from crypto_backtest.exceptions import ConfigError
-
-
 @register_constraint("max_weight")
 class MaxWeight(Constraint):
     """Plafonne chaque poids à `limit` et redistribue l'excès au prorata."""
