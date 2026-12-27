@@ -7,14 +7,24 @@ from crypto_backtest.exceptions import (ConfigError, DataNotFoundError,
                                         MarketCapHistoryUnavailableError)
 
 
+def _check_n(n: int) -> None:
+    if n < 1:
+        raise ConfigError(f"n doit être >= 1 (reçu : {n}).")
+
+
+def _check_params(n: int, lookback: int) -> None:
+    _check_n(n)
+    if lookback < 1:
+        raise ConfigError(f"lookback doit être >= 1 (reçu : {lookback}).")
+
+
 @register_selection("top_market_cap")
 class TopMarketCap(Selection):
     """Les N plus grosses capitalisations à la date de rebalancement."""
     label = "Plus grosses market caps"
     requires_market_cap = True
     def __init__(self, n: int):
-        if n < 1:
-            raise ConfigError(f"n doit être >= 1 (reçu : {n}).")
+        _check_n(n)
         self.n = n
 
     def select(self, date: pd.Timestamp, pairs: list[str], data: MarketData) -> list[str]:
@@ -30,13 +40,6 @@ class TopMarketCap(Selection):
             raise DataNotFoundError(
                 f"{date.date()} : seulement {len(row)} actifs avec market cap pour n={self.n}.")
         return row.nlargest(self.n).index.tolist()
-
-
-def _check_params(n: int, lookback: int) -> None:
-    if n < 1:
-        raise ConfigError(f"n doit être >= 1 (reçu : {n}).")
-    if lookback < 1:
-        raise ConfigError(f"lookback doit être >= 1 (reçu : {lookback}).")
 
 
 @register_selection("momentum")

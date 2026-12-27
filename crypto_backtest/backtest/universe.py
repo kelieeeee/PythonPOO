@@ -37,8 +37,11 @@ class Universe(ABC):
         needed = max(self.min_history_days, required_history)
         window = prices.loc[:date, self.candidates(prices)]      # on ne regarde jamais après `date`
         ok = (window.count() >= needed) & window.iloc[-1].notna()
-        if market_caps is not None and date in market_caps.index:
-            ok &= market_caps.loc[date].reindex(window.columns).notna()
+
+        if market_caps is not None:
+            if date not in market_caps.index:
+                return []
+            ok &= market_caps.loc[date].reindex(window.columns).notna()    
         return window.columns[ok].tolist()
     
 

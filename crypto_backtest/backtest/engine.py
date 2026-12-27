@@ -96,7 +96,8 @@ def target_weights(date, prices, market_caps, universe, selection, weighting, co
     if not pairs:
         raise DataNotFoundError(f"Aucun actif éligible au {date.date()}.")
     
-    weights = weighting.weights(date, selection.select(date, pairs, data), data)
+    selected = selection.select(date, pairs, data)
+    weights = weighting.weights(date, selected, data)
     for constraint in constraints:
         weights = constraint.apply(weights)
     if not np.isclose(weights.sum(), 1.0):
@@ -114,7 +115,7 @@ def run_backtest(config: dict, source: DataSource | None = None) -> BacktestResu
     constraints = [build("constraint", c) for c in config["strategy"].get("constraints", [])]
     universe = build_universe(config["universe"], source)
 
-    prices = source.get_prices("2000-01-01", config["end"])
+    prices = source.get_prices("2017-01-01", config["end"])
     dates = prices.loc[config["start"]:config["end"]].index
     if len(dates) < 2:
         raise DataNotFoundError(f"Moins de 2 dates de prix entre {config['start']} et {config['end']}.")
