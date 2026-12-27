@@ -3,6 +3,8 @@ import time
 import pandas as pd
 from pycoingecko import CoinGeckoAPI
 
+from crypto_backtest.exceptions import DataFetchError
+
 REFRESH = False        # True = tout retélécharger
 PAUSE = 13             # secondes entre deux appels (limite ~5 appels/min sans clé)
 RATE_LIMIT_WAIT = 65   # attente si l'API répond 429
@@ -10,10 +12,6 @@ RATE_LIMIT_WAIT = 65   # attente si l'API répond 429
 DATA_DIR = Path(__file__).resolve().parent / "data"
 MCAP_DIR = DATA_DIR / "marketcap_raw"
 MCAP_DIR.mkdir(parents=True, exist_ok=True)
-
-
-class DataFetchError(Exception):
-    """Erreur de récupération de données (à intégrer à ton package)."""
 
 
 def atomic_to_csv(obj, path: Path) -> None:

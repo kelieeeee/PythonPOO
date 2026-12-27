@@ -13,17 +13,14 @@ from binance.client import Client
 from pycoingecko import CoinGeckoAPI
 
 from crypto_backtest.data.base import DataSource
-from crypto_backtest.exceptions import (DataError, DataNotFoundError,
-                                        MarketCapHistoryUnavailableError)
+from crypto_backtest.exceptions import (DataNotFoundError,
+                                        MarketCapHistoryUnavailableError, DataFetchError)
 
 EXCLUDED = {"USDC", "TUSD", "FDUSD", "USDP", "DAI", "BUSD", "USDE", "EUR", "EURI", "AEUR"}
 HISTORY_START = "2017-01-01"
 MCAP_DAYS = 365          # limite du plan gratuit CoinGecko
 PER_PAGE = 250
 
-
-class DataFetchError(DataError):
-    """L'API est injoignable ou répond en erreur."""
 
 
 def _today() -> pd.Timestamp:
@@ -121,7 +118,7 @@ class ApiDataSource(DataSource):
     def _price_series(self, symbol: str) -> pd.Series:
         def fetch():
             klines = self._binance("get_historical_klines", symbol,
-                                   Client.KLINE_INTERVAL_1DAY, HISTORY_START)
+                                   "1d", HISTORY_START)
             now_ms = time.time() * 1000
             klines = [k for k in klines if k[6] <= now_ms]     # bougie du jour exclue
             return pd.DataFrame({
@@ -148,21 +145,6 @@ class ApiDataSource(DataSource):
         return pd.Series(frame["value"].to_numpy(dtype=float),
                          index=pd.DatetimeIndex(pd.to_datetime(frame["date"]), name="date"))
 
-    @cached_property
-    def _prices(self) -> pd.DataFrame:
-        prices = pd.DataFrame({s: self._price_series(s) for s in self._symbols}).sort_index()
-        if prices.empty:
-            raise DataNotFoundError("Aucun prix renvoyé par Binance.")
-        return prices
-
-    @cached_property
-    def _market_caps(self) -> pd.DataFrame:
-        ids = dict(zip(self._mapping["symbol"], self._mapping["coin_id"]))
-        caps = pd.DataFrame({s: self._market_cap_series(s, ids[s])
-                             for s in self._symbols if s in ids}).sort_index()
-        if caps.empty:
-            raise DataNotFoundError("Aucune market cap renvoyée par CoinGecko.")
-        return caps.replace(0, np.nan)
 
     # --- interface DataSource ---
     @staticmethod
@@ -172,20 +154,42 @@ class ApiDataSource(DataSource):
             raise DataNotFoundError(f"Aucune donnée de {what} entre {start} et {end}.")
         return out
 
-    def get_prices(self, start, end) -> pd.DataFrame:
-        return self._slice(self._prices, start, end, "prix")
+    def get_prices(self, start, end):
+        prices = pd.DataFrame({s: self._price_series(s) for s in self._symbols}).sort_index()
+
+        if prices.empty:
+            raise DataNotFoundError("Aucun prix renvoyé par Binance.")
+
+        return self._slice(prices, start, end, "prix")
+
 
     def get_market_caps(self, start, end) -> pd.DataFrame:
         oldest = _today() - pd.Timedelta(days=MCAP_DAYS)
-        if pd.Timestamp(start) < oldest:       # refus avant tout téléchargement
+
+        if pd.Timestamp(start) < oldest:
             raise MarketCapHistoryUnavailableError(
                 f"Market caps limitées aux {MCAP_DAYS} derniers jours "
                 f"(début demandé : {pd.Timestamp(start).date()}).")
-        first = self._market_caps.index.min()
+
+        ids = dict(zip(self._mapping["symbol"], self._mapping["coin_id"]))
+
+        caps = pd.DataFrame({
+            s: self._market_cap_series(s, ids[s])
+            for s in self._symbols if s in ids}).sort_index()
+
+        if caps.empty:
+            raise DataNotFoundError("Aucune market cap renvoyée par CoinGecko.")
+
+        caps = caps.replace(0, np.nan)
+        first = caps.index.min()
+
         if pd.Timestamp(start) < first:
             raise MarketCapHistoryUnavailableError(
-                f"Market caps disponibles à partir du {first.date()} seulement.")
-        return self._slice(self._market_caps, start, end, "market cap")
+                f"Market caps disponibles à partir du {first.date()} seulement."
+            )
+
+        return self._slice(caps, start, end, "market cap")
+
 
     @cached_property
     def _theme_ids(self) -> list[str]:

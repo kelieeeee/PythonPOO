@@ -12,6 +12,8 @@ class ConfigError(BacktestError):
 class DataError(BacktestError):
     """Erreur générique de la couche de données."""
 
+class DataFetchError(DataError):
+    """L'API est injoignable ou répond en erreur."""
 
 class DataNotFoundError(DataError):
     """Donnée absente : fichier manquant, thème inconnu, période sans données."""

@@ -65,7 +65,18 @@ ex2 = {   # thème Layer 1, 5 moins volatils, pondérés market cap, max 30 %
     },
 }
 
-from engine import run_backtest
 
-print(run_backtest(ex1))
-print(run_backtest(ex2))
+
+from crypto_backtest.backtest import run_backtest
+
+cfg = {
+    "start": "2025-12-01", "end": "2026-11-20",
+    "universe": {"type": "market"},
+    "strategy": {"selection": {"type": "top_market_cap", "n": 1},
+                 "weighting": {"type": "equal"}},
+}
+res = run_backtest(cfg)
+
+btc = prices["BTCUSDT"].loc[res.track_record.index]       # `prices` vient de ton test_csv.py
+print("moteur :", res.metrics["total_return"])
+print("BTC    :", btc.iloc[-1] / btc.iloc[0] - 1)

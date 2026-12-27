@@ -4,6 +4,8 @@ import time
 import pandas as pd
 from pycoingecko import CoinGeckoAPI
 
+from crypto_backtest.exceptions import DataFetchError
+
 PAUSE = 13          # sans clé : ~5 appels/min. Avec clé Demo : mettre 2
 PER_PAGE = 250
 
@@ -24,7 +26,7 @@ def cg_call(func, **kwargs):
         except Exception as e:
             print(f"  erreur ({e}) -> pause 60 s, tentative {attempt}/5")
             time.sleep(60)
-    raise RuntimeError(f"Échec de l'appel {func.__name__}({kwargs})")
+    raise DataFetchError(f"Échec de l'appel {func.__name__}({kwargs})")
 
 
 # 1. Liste de tous les thèmes

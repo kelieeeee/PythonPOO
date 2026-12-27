@@ -66,8 +66,13 @@ def _check_config(config: dict) -> None:
     for key in ("selection", "weighting"):
         if key not in config["strategy"]:
             raise ConfigError(f"Clé obligatoire absente de 'strategy' : '{key}'.")
-    if pd.Timestamp(config["start"]) >= pd.Timestamp(config["end"]):
+    try:
+        start, end = pd.Timestamp(config["start"]), pd.Timestamp(config["end"])
+    except (ValueError, TypeError) as exc:
+        raise ConfigError(f"Dates invalides dans la config : {exc}") from exc
+    if start >= end:
         raise ConfigError("La date de début doit précéder la date de fin.")
+    
     if config.get("initial_value", 100.0) <= 0:
         raise ConfigError("initial_value doit être strictement positive.")
     freq = config.get("rebalance", "monthly")
