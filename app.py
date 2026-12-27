@@ -116,7 +116,7 @@ weighting_cfg = {"type": w_type}
 if "lookback" in get_required_params("weighting", w_type):
     weighting_cfg["lookback"] = int(st.sidebar.number_input("Lookback pondération (jours)", 1, 365, 30))
 
-    
+
 constraints_cfg = []
 if st.sidebar.checkbox("Poids maximal par actif", value=True):
     constraints_cfg.append({"type": "max_weight", "limit": st.sidebar.slider("Poids max (%)", 5, 100, 30) / 100})
@@ -212,11 +212,7 @@ def show_result(result: BacktestResult) -> None:
 
 
 # ------------------------------------------------------------------ page
-left, right = st.columns(2)
-left.subheader("Configuration générée")
-left.json(config)
-
-right.subheader("Validation")
+st.subheader("Validation")
 
 try: # checks préalables pour être sûr que la config est ok
     if pd.Timestamp(config["start"]) >= pd.Timestamp(config["end"]):
@@ -227,9 +223,9 @@ try: # checks préalables pour être sûr que la config est ok
     if needs_market_cap:
         source.get_market_caps(config["start"], config["end"])     # MarketCapHistoryUnavailableError si hors fenêtre
 
-    right.success("Configuration valide")
+    st.success("Configuration valide")
 except BacktestError as exc:
-    right.error(f"{type(exc).__name__} : {exc}")
+    st.error(f"{type(exc).__name__} : {exc}")
     st.stop()
 
 
