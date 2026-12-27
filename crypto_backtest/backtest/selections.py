@@ -23,6 +23,7 @@ class TopMarketCap(Selection):
     """Les N plus grosses capitalisations à la date de rebalancement."""
     label = "Plus grosses market caps"
     requires_market_cap = True
+    required_params =("n",)
     def __init__(self, n: int):
         _check_n(n)
         self.n = n
@@ -46,7 +47,7 @@ class TopMarketCap(Selection):
 class Momentum(Selection):
     """Les N meilleurs rendements sur `lookback` jours."""
     label = "Momentum (meilleurs rendements)"
-
+    required_params = ("n","lookback")
     def __init__(self, n: int, lookback: int):
         _check_params(n, lookback)
         self.n = n
@@ -65,6 +66,7 @@ class Momentum(Selection):
 class LowVolatility(Selection):
     """Les N actifs de plus faible volatilité sur `lookback` jours."""
     label = "Plus faible volatilité"
+    required_params = ("n","lookback")
     def __init__(self, n: int, lookback: int):
         _check_params(n, lookback)
         self.n = n

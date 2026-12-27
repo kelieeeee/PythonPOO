@@ -10,6 +10,7 @@ from crypto_backtest.exceptions import ConfigError, DataNotFoundError
 class EqualWeighting(Weighting):
     """1/N pour chaque actif sélectionné."""
     label = "Équipondérée"
+    required_params = ()
     def weights(self, date: pd.Timestamp, selected: list[str], data: MarketData) -> pd.Series:
         if not selected: # s'il n'y a aucun titre selectionné
             raise DataNotFoundError("Aucun actif sélectionné pour la pondération.")
@@ -21,7 +22,7 @@ class MarketCapWeighting(Weighting):
     """Poids proportionnels à la market cap à la date de rebalancement."""
     label = "Pondérée par la market cap"
     requires_market_cap = True
-
+    required_params = ()
     def weights(self, date: pd.Timestamp, selected: list[str], data: MarketData) -> pd.Series:
         caps = data.market_caps
         if date not in caps.index:
@@ -38,6 +39,8 @@ class MarketCapWeighting(Weighting):
 class InverseVolatilityWeighting(Weighting):
     """Poids proportionnels à 1 / volatilité sur `lookback` jours."""
     label = "Inverse de la volatilité"
+    required_params = ("lookback",)
+    
     def __init__(self, lookback: int):
         if lookback < 1:
             raise ConfigError(f"lookback doit être >= 1 (reçu : {lookback}).")

@@ -11,18 +11,18 @@ L'app n'a AUCUNE logique de stratégie : elle ne fait que
 """
 import os
 from pathlib import Path
-
 import pandas as pd
 import streamlit as st
 
-import crypto_backtest.backtest  # noqa: F401  (enregistre les briques dans le registre)
+import crypto_backtest.backtest
 from crypto_backtest.backtest import BacktestResult, run_backtest
-from crypto_backtest.backtest.base import MarketData, build, available, label
+from crypto_backtest.backtest.base import build, available, label, get_required_params
 from crypto_backtest.backtest.engine import build_universe, target_weights
-from crypto_backtest.backtest.universe import MarketUniverse, ThemeUniverse
+
 from crypto_backtest.data import CsvDataSource
 from crypto_backtest.data.api_source import ApiDataSource
 from crypto_backtest.exceptions import BacktestError, ConfigError, DataNotFoundError
+
 
 DATA_DIR = Path(os.getenv("CRYPTO_DATA_DIR", Path(__file__).parent / "data"))
 MARKET_CAPS_FILE = "marketcap.csv"
@@ -33,7 +33,7 @@ REBALANCE = {"Quotidien": "daily", "Hebdomadaire": "weekly", "Mensuel": "monthly
 ALL_SELECTIONS = available("selection")
 ALL_WEIGHTINGS = available("weighting")
 # Les trois familles de l'énoncé = trois configurations de départ. Toutes les briques restent
-# choisissables dans chacune : c'est ainsi qu'on les combine (ex. thème + momentum + market cap).
+# choisissables dans chacune : c'est ainsi qu'on les combine, ça permet juste d'afficher des familles par défaut dans st.
 FAMILIES = {
     "Indice de marché": {"universe": "market", "selection": "top_market_cap", "weighting": "market_cap", "n": 10},
     "Indice thématique": {"universe": "theme", "selection": "top_market_cap", "weighting": "market_cap", "n": 5},
@@ -74,7 +74,7 @@ def market_cap_window(kind: str):
 try:
     source = get_source(data_source, symbols)
     with st.spinner("Chargement des données…"):
-        prices_all = source.get_prices("2000-01-01", "2100-01-01")
+        prices_all = source.get_prices("2017-01-01", "2100-01-01")
         themes_available = source.list_themes()
     mcap_first, mcap_last = market_cap_window(data_source)
 except (BacktestError, OSError, ValueError) as exc:
@@ -82,11 +82,13 @@ except (BacktestError, OSError, ValueError) as exc:
     st.stop()
 prices_first, prices_last = prices_all.index.min().date(), prices_all.index.max().date()
 
+
 # ------------------------------------------------------------------ 1. stratégie
 st.sidebar.header("1. Stratégie")
 family = st.sidebar.selectbox("Famille (point de départ)", list(FAMILIES))
 spec = FAMILIES[family]
 
+# définition de l'univers
 universe_cfg: dict = {"min_history_days": st.sidebar.slider("Historique minimal (jours)", 1, 365, 30)}
 mode = "theme" if st.sidebar.radio(
     "Univers", ["Tout le marché", "Thème(s)"], index=int(spec["universe"] == "theme"),
@@ -98,21 +100,23 @@ if mode == "theme":
 else:
     universe_cfg["type"] = "market"
 
+# ################################## pour la sélection des titres #####################################
 sel_type = st.sidebar.selectbox("Sélection", ALL_SELECTIONS, index=ALL_SELECTIONS.index(spec["selection"]),
                                 format_func=lambda x: label("selection", x), key=f"sel_{family}")
 
-selection_cfg = {"type": sel_type, "n": int(st.sidebar.number_input(
-    "Nombre d'actifs (N)", 1, 200, spec["n"], key=f"n_{family}"))}
-if sel_type in ("momentum", "low_volatility"):
+selection_cfg = {"type": sel_type, "n": int(st.sidebar.number_input("Nombre d'actifs (N)", 1, 200, spec["n"], key=f"n_{family}"))}
+if "lookback" in get_required_params("selection", sel_type):
     selection_cfg["lookback"] = int(st.sidebar.number_input("Lookback sélection (jours)", 1, 365, 30))
 
+# ##################################### pondérations #####################################
 w_type = st.sidebar.selectbox("Pondération", ALL_WEIGHTINGS, index=ALL_WEIGHTINGS.index(spec["weighting"]),
                               format_func=lambda x: label("weighting", x), key=f"w_{family}")
 
 weighting_cfg = {"type": w_type}
-if w_type == "inverse_volatility":
+if "lookback" in get_required_params("weighting", w_type):
     weighting_cfg["lookback"] = int(st.sidebar.number_input("Lookback pondération (jours)", 1, 365, 30))
 
+    
 constraints_cfg = []
 if st.sidebar.checkbox("Poids maximal par actif", value=True):
     constraints_cfg.append({"type": "max_weight", "limit": st.sidebar.slider("Poids max (%)", 5, 100, 30) / 100})
@@ -149,45 +153,30 @@ if symbols:
     config["api_symbols"] = list(symbols)
 # ------------------------------------------------------------------ construction et validation
 
-def build_strategy(cfg: dict):
+def build_strategy_components(cfg: dict):
     return (build("selection", cfg["selection"]), build("weighting", cfg["weighting"]),
             [build("constraint", c) for c in cfg["constraints"]])
 
-
-def validate(cfg: dict) -> None:
-    """Construit toutes les briques (les erreurs de paramètres sortent ici) et teste la période."""
-    if pd.Timestamp(cfg["start"]) >= pd.Timestamp(cfg["end"]):
-        raise ConfigError("La date de début doit précéder la date de fin.")
-    build_universe(cfg["universe"],source)
-    build_strategy(cfg["strategy"])
-    source.get_prices(cfg["start"], cfg["end"])
-    if needs_market_cap:
-        source.get_market_caps(cfg["start"], cfg["end"])     # MarketCapHistoryUnavailableError si hors fenêtre
-
-
-def compute_weights(cfg: dict, date) -> tuple[pd.Series, int]:
-    """Aperçu : univers -> sélection -> poids -> contraintes à une seule date."""
+def compute_weights(cfg: dict, date) -> tuple[pd.Series, int]: # pour avoir les poids cibles à une date choisie !
+    """Aperçu des poids cibles à une date donnée."""
     date = pd.Timestamp(date)
-    selection, weighting, constraints = build_strategy(cfg["strategy"])
-    universe = build_universe(cfg["universe"],source)
+    selection, weighting, constraints = build_strategy_components(cfg["strategy"])
+    universe = build_universe(cfg["universe"], source)
 
-    prices = source.get_prices("2000-01-01", date)           # jamais de données après `date`
-    caps = source.get_market_caps(date, date) if needs_market_cap else pd.DataFrame()
-    data = MarketData(prices=prices, market_caps=caps)
+    prices = source.get_prices("2017-01-01", date)
+    caps = source.get_market_caps(date, date) if needs_market_cap else None
 
     required = max(selection.required_history, weighting.required_history)
-    pairs = universe.eligible(prices, date, required, market_caps=caps if needs_market_cap else None)
-    if not pairs:
-        raise DataNotFoundError(f"Aucun actif éligible au {date.date()}.")
-    weights = weighting.weights(date, selection.select(date, pairs, data), data)
-    for constraint in constraints:
-        weights = constraint.apply(weights)
+    pairs = universe.eligible(prices, date, required, market_caps=caps)
+
+    weights = target_weights(date, prices, caps, universe, selection, weighting, constraints)
+
     return weights.sort_values(ascending=False), len(pairs)
 
 
 # ------------------------------------------------------------------ affichage des résultats
 def show_result(result: BacktestResult) -> None:
-    m = result.metrics
+    m = result.metrics # de l'engine
     cols = st.columns(5)
     cols[0].metric("Rendement total", f"{m['total_return']:.2%}")
     cols[1].metric("Rendement annualisé", f"{m['annualized_return']:.2%}")
@@ -229,12 +218,20 @@ left.json(config)
 
 right.subheader("Validation")
 
-try:
-    validate(config)
+try: # checks préalables pour être sûr que la config est ok
+    if pd.Timestamp(config["start"]) >= pd.Timestamp(config["end"]):
+        raise ConfigError("La date de début doit précéder la date de fin.")
+    build_universe(config["universe"],source)
+    build_strategy_components(config["strategy"])
+    source.get_prices(config["start"], config["end"])
+    if needs_market_cap:
+        source.get_market_caps(config["start"], config["end"])     # MarketCapHistoryUnavailableError si hors fenêtre
+
     right.success("Configuration valide")
 except BacktestError as exc:
     right.error(f"{type(exc).__name__} : {exc}")
     st.stop()
+
 
 st.divider()
 st.subheader("Backtest")

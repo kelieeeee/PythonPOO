@@ -25,7 +25,8 @@ class Selection(ABC):
     #: historique de prix minimal dont la sélection a besoin (lookback, L...)
     required_history: int = 0
     requires_market_cap: bool = False
-    
+    required_params: tuple = ()
+
     @abstractmethod
     def select(self, date: pd.Timestamp, pairs: list[str], data: MarketData) -> list[str]:
         """Paires retenues à `date`, avec les seules données disponibles à cette date."""
@@ -37,6 +38,7 @@ class Weighting(ABC):
     #: historique de prix minimal dont la pondération a besoin (ex. fenêtre de volatilité)
     required_history: int = 0
     requires_market_cap: bool = False
+    required_params: tuple = ()
 
     @abstractmethod
     def weights(self, date: pd.Timestamp, selected: list[str], data: MarketData) -> pd.Series:
@@ -65,14 +67,17 @@ def price_window(date: pd.Timestamp, pairs: list[str], data: MarketData, length:
 # --- c'est ce qui traduit la configuration (input) en nos classe ---
 _REGISTRY: dict[str, dict[str, type]] = {"selection": {}, "weighting": {}, "constraint": {}}
 
-def available(kind: str) -> list[str]:
+def available(kind: str) -> list[str]: # pour ne pas coder en dur le steamlit
     """Noms des briques enregistrées par les décorateurs."""
     return list(_REGISTRY[kind])
-
 
 def label(kind: str, name: str) -> str:
     """Nom affiché d'une brique, ou son nom technique si elle n'en a pas."""
     return getattr(_REGISTRY[kind][name], "label", name)
+
+def get_required_params(kind: str, name: str) -> tuple:
+    """Paramètres nécessaires à chaque brique."""
+    return _REGISTRY[kind][name].required_params
 
 def _register(kind: str, name: str):
     def decorator(cls):
