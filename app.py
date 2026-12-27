@@ -25,7 +25,7 @@ from crypto_backtest.data.api_source import ApiDataSource
 from crypto_backtest.exceptions import BacktestError, ConfigError, DataNotFoundError
 
 DATA_DIR = Path(os.getenv("CRYPTO_DATA_DIR", Path(__file__).parent / "data"))
-MARKET_CAPS_FILE = "marketcap.csv"          # le défaut de CsvDataSource est "market_caps.csv"
+MARKET_CAPS_FILE = "marketcap.csv"
 
 REBALANCE = {"Quotidien": "daily", "Hebdomadaire": "weekly", "Mensuel": "monthly",
              "Trimestriel": "quarterly"}
