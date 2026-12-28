@@ -3,6 +3,7 @@
 Le moteur ne connaît que ces interfaces. Ajouter une brique = écrire une classe qui
 hérite de Selection / Weighting / Constraint et la décorer avec @register_...("nom").
 """
+import pandas as pd
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 

@@ -12,11 +12,10 @@ import pandas as pd
 from binance.client import Client
 from pycoingecko import CoinGeckoAPI
 
-from crypto_backtest.data.base import STABLE_PAIRS, DataSource
+from crypto_backtest.data.base import DataSource
 from crypto_backtest.exceptions import (DataNotFoundError,
                                         MarketCapHistoryUnavailableError, DataFetchError)
 
-EXCLUDED = {"USDC", "TUSD", "FDUSD", "USDP", "DAI", "BUSD", "USDE", "EUR", "EURI", "AEUR"}
 HISTORY_START = "2017-01-01"
 MCAP_DAYS = 365          # limite du plan gratuit CoinGecko
 PER_PAGE = 250
@@ -173,9 +172,7 @@ class ApiDataSource(DataSource):
 
         ids = dict(zip(self._mapping["symbol"], self._mapping["coin_id"]))
 
-        caps = pd.DataFrame({
-            s: self._market_cap_series(s, ids[s])
-            for s in self._symbols if s in ids and s not in STABLE_PAIRS}).sort_index()
+        caps = pd.DataFrame({s: self._market_cap_series(s, ids[s]) for s in self._symbols if s in ids}).sort_index()
 
         if caps.empty:
             raise DataNotFoundError("Aucune market cap renvoyée par CoinGecko.")

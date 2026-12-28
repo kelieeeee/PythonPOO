@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 import pandas as pd
 
-# stablecoins et actifs adossés à une devise : écartés des sélections
+# Paires de stablecoins et d'actifs adossés à une devise
 STABLE_PAIRS = tuple(f"{c}USDT" for c in
                      ("USDC", "TUSD", "FDUSD", "USDP", "DAI", "BUSD", "USDE", "USD1", "XUSD",
                       "BFUSD", "RLUSD", "EUR", "EURI", "AEUR"))

@@ -22,7 +22,6 @@ MCAP_DIR = DATA_DIR / "marketcap_raw"
 THEMES_CACHE = DATA_DIR / "_themes_cache.json"
 
 START = "2017-01-01"
-STABLES = {"USDC", "TUSD", "FDUSD", "USDP", "DAI", "BUSD", "USDE", "EUR", "EURI", "AEUR"}
 KEY_FILE = Path(__file__).resolve().parent / "coingecko_key.txt"     # fichier local, hors de Git
 API_KEY = os.getenv("COINGECKO_API_KEY") or (
     KEY_FILE.read_text(encoding="utf-8-sig").strip() if KEY_FILE.exists() else None)
@@ -87,7 +86,7 @@ def download_prices() -> list[str]:
 
 # ------------------------------------------------------------------ 2. mapping et market caps
 def download_mapping(cg, symbols: list[str]) -> pd.DataFrame:
-    wanted = set(symbols) - {f"{c}USDT" for c in STABLES}     # pas de market cap
+    wanted = set(symbols)
     rows, page = [], 1
     while True:
         tickers = call_api(cg.get_exchanges_tickers_by_id, id="binance", page=page).get("tickers", [])
