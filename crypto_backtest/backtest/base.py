@@ -6,8 +6,6 @@ hérite de Selection / Weighting / Constraint et la décorer avec @register_...(
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-import pandas as pd
-
 from crypto_backtest.exceptions import ConfigError, DataNotFoundError
 
 

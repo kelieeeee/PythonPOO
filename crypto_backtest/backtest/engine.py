@@ -100,6 +100,9 @@ def target_weights(date, prices, market_caps, universe, selection, weighting, co
     weights = weighting.weights(date, selected, data)
     for constraint in constraints:
         weights = constraint.apply(weights)
+    missing = [p for p in weights.index if p not in prices.columns or pd.isna(prices.at[date, p])]
+    if missing:
+        raise DataNotFoundError(f"{date.date()} : pas de prix pour {missing}.")
     if not np.isclose(weights.sum(), 1.0):
         raise BacktestError(f"{date.date()} : les poids somment à {weights.sum():.6f} au lieu de 1.")
     return weights

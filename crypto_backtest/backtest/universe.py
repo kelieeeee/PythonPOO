@@ -10,7 +10,7 @@ from abc import ABC, abstractmethod
 
 import pandas as pd
 
-from crypto_backtest.data.base import DataSource
+from crypto_backtest.data.base import STABLE_PAIRS, DataSource
 from crypto_backtest.exceptions import ConfigError, DataNotFoundError
 
 
@@ -35,7 +35,8 @@ class Universe(ABC):
         if date not in prices.index:
             raise DataNotFoundError(f"Pas de prix à la date {date.date()}.")
         needed = max(self.min_history_days, required_history)
-        window = prices.loc[:date, self.candidates(prices)]      # on ne regarde jamais après `date`
+        candidates = [p for p in self.candidates(prices) if p not in STABLE_PAIRS]
+        window = prices.loc[:date, candidates]      # on ne regarde jamais après `date`     # on ne regarde jamais après `date`
         ok = (window.count() >= needed) & window.iloc[-1].notna()
 
         if market_caps is not None:

@@ -12,7 +12,7 @@ import pandas as pd
 from binance.client import Client
 from pycoingecko import CoinGeckoAPI
 
-from crypto_backtest.data.base import DataSource
+from crypto_backtest.data.base import STABLE_PAIRS, DataSource
 from crypto_backtest.exceptions import (DataNotFoundError,
                                         MarketCapHistoryUnavailableError, DataFetchError)
 
@@ -87,7 +87,7 @@ class ApiDataSource(DataSource):
         info = self._binance("get_exchange_info")
         available = [s["symbol"] for s in info["symbols"]
                      if s["status"] == "TRADING" and s["quoteAsset"] == "USDT"
-                     and s["isSpotTradingAllowed"] and s["baseAsset"] not in EXCLUDED]
+                     and s["isSpotTradingAllowed"]]
         if self.requested is None:
             return available
         unknown = sorted(set(self.requested) - set(available))
@@ -175,7 +175,7 @@ class ApiDataSource(DataSource):
 
         caps = pd.DataFrame({
             s: self._market_cap_series(s, ids[s])
-            for s in self._symbols if s in ids}).sort_index()
+            for s in self._symbols if s in ids and s not in STABLE_PAIRS}).sort_index()
 
         if caps.empty:
             raise DataNotFoundError("Aucune market cap renvoyée par CoinGecko.")

@@ -19,6 +19,7 @@ from crypto_backtest.backtest.base import build, available, label, get_required_
 from crypto_backtest.backtest.engine import build_universe, target_weights
 
 from crypto_backtest.data import CsvDataSource
+from crypto_backtest.data.base import STABLE_PAIRS
 from crypto_backtest.data.api_source import ApiDataSource
 from crypto_backtest.exceptions import BacktestError, ConfigError
 
@@ -119,6 +120,15 @@ if "lookback" in get_required_params("weighting", w_type):
 constraints_cfg = []
 if st.sidebar.checkbox("Poids maximal par actif", value=True):
     constraints_cfg.append({"type": "max_weight", "limit": st.sidebar.slider("Poids max (%)", 5, 100, 30) / 100})
+
+stable_share = st.sidebar.slider("Part en stablecoin / devise (%)", 0, 95, 0)
+if stable_share:
+    stables = [p for p in STABLE_PAIRS if p in prices_all.columns]
+    if not stables:
+        st.error("Aucun stablecoin dans les données chargées.")
+        st.stop()
+    pair = st.sidebar.selectbox("Stablecoin / devise", stables)
+    constraints_cfg.append({"type": "stable_sleeve", "share": stable_share / 100, "pair": pair})
 
 _sel, _wgt = build("selection", selection_cfg), build("weighting", weighting_cfg)
 needs_market_cap = _sel.requires_market_cap or _wgt.requires_market_cap
