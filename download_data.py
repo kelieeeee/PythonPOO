@@ -11,10 +11,11 @@ import os
 import sys
 import time
 from pathlib import Path
-
 import pandas as pd
 from binance.client import Client
 from pycoingecko import CoinGeckoAPI
+
+from crypto_backtest.exceptions import DataFetchError
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 MCAP_DIR = DATA_DIR / "marketcap_raw"
@@ -27,10 +28,6 @@ API_KEY = os.getenv("COINGECKO_API_KEY") or (
     KEY_FILE.read_text(encoding="utf-8-sig").strip() if KEY_FILE.exists() else None)
 PAUSE = 2 if API_KEY else 13       # secondes entre deux appels CoinGecko
 PER_PAGE = 250
-
-
-class DataFetchError(Exception):
-    """Erreur de récupération de données."""
 
 
 def today() -> pd.Timestamp:
@@ -80,11 +77,11 @@ def download_prices() -> list[str]:
         series[sym] = pd.Series([float(k[4]) for k in klines], index=dates)
         print(f"[{i}/{len(symbols)}] {sym} : {len(klines)} jours")
 
-    if failed:      # on n'écrase pas prices_v2.csv avec un fichier incomplet
+    if failed:      # on n'écrase pas prices.csv avec un fichier incomplet
         raise DataFetchError(f"Paires en échec, relance le script : {failed}")
     prices = pd.DataFrame(series).sort_index()
     prices.index.name = "date"
-    atomic_to_csv(prices, DATA_DIR / "prices_v2.csv")
+    atomic_to_csv(prices, DATA_DIR / "prices.csv")
     return list(prices.columns)
 
 
@@ -106,7 +103,7 @@ def download_mapping(cg, symbols: list[str]) -> pd.DataFrame:
     if not rows:
         raise DataFetchError("Aucune correspondance Binance <-> CoinGecko.")
     mapping = pd.DataFrame(rows).drop_duplicates("symbol").drop_duplicates("coin_id")
-    atomic_to_csv(mapping, DATA_DIR / "mapping_v2.csv", index=False)
+    atomic_to_csv(mapping, DATA_DIR / "mapping.csv", index=False)
     return mapping
 
 
@@ -148,7 +145,7 @@ def download_marketcaps(cg, mapping: pd.DataFrame) -> list[str]:
 
     mcaps = pd.DataFrame(series).sort_index()
     mcaps.index.name = "date"
-    atomic_to_csv(mcaps, DATA_DIR / "marketcap_v2.csv")
+    atomic_to_csv(mcaps, DATA_DIR / "marketcap.csv")
     return failed
 
 
@@ -175,7 +172,7 @@ def download_themes(cg) -> None:
         print(f"[{i}/{len(ids)}] {cat} : {len(members)} membres")
 
     categories = pd.DataFrame({cat: pd.Series(themes[cat], dtype=str) for cat in ids})
-    atomic_to_csv(categories, DATA_DIR / "categories_v2.csv", index=False)
+    atomic_to_csv(categories, DATA_DIR / "categories.csv", index=False)
     THEMES_CACHE.unlink(missing_ok=True)
 
 
