@@ -17,9 +17,9 @@ import streamlit as st
 from crypto_backtest.backtest import BacktestResult, run_backtest
 from crypto_backtest.backtest.base import build, available, label, get_required_params
 from crypto_backtest.backtest.engine import build_universe, target_weights
-
-from crypto_backtest.data import CsvDataSource
 from crypto_backtest.data.base import STABLE_PAIRS
+from crypto_backtest.data import CsvDataSource
+
 from crypto_backtest.data.api_source import ApiDataSource
 from crypto_backtest.exceptions import BacktestError, ConfigError
 
@@ -52,7 +52,7 @@ if data_source == "api":
     text = st.sidebar.text_area(
         "Paires à charger",
         "BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, AVAXUSDT, "
-        "LINKUSDT, DOTUSDT, LTCUSDT, UNIUSDT")
+        "LINKUSDT, DOTUSDT, LTCUSDT, UNIUSDT, USDCUSDT")
     symbols = tuple(s.strip().upper() for s in text.split(",") if s.strip())
 
 
@@ -100,6 +100,8 @@ if mode == "theme":
 else:
     universe_cfg["type"] = "market"
 
+universe_cfg["include_stables"] = st.sidebar.checkbox("Inclure les stablecoins / devises", value=False)
+
 # ################################## pour la sélection des titres #####################################
 sel_type = st.sidebar.selectbox("Sélection", ALL_SELECTIONS, index=ALL_SELECTIONS.index(spec["selection"]),
                                 format_func=lambda x: label("selection", x), key=f"sel_{family}")
@@ -118,9 +120,17 @@ if "lookback" in get_required_params("weighting", w_type):
 
 
 constraints_cfg = []
+max_weight = None
 if st.sidebar.checkbox("Poids maximal par actif", value=True):
-    constraints_cfg.append({"type": "max_weight", "limit": st.sidebar.slider("Poids max (%)", 5, 100, 30) / 100})
+    max_weight = st.sidebar.slider("Poids max (%)", 5, 100, 30) / 100
+    constraints_cfg.append({"type": "max_weight", "limit": max_weight})
 
+if universe_cfg["include_stables"] and st.sidebar.checkbox("Plafonner le total des stablecoins"):
+    cap = {"type": "max_stable",
+           "limit": st.sidebar.slider("Total stablecoins max (%)", 0, 100, 20) / 100}
+    if max_weight:
+        cap["max_weight"] = max_weight
+    constraints_cfg.append(cap)
 
 _sel, _wgt = build("selection", selection_cfg), build("weighting", weighting_cfg)
 needs_market_cap = _sel.requires_market_cap or _wgt.requires_market_cap

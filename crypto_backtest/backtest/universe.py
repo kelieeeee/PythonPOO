@@ -10,17 +10,17 @@ from abc import ABC, abstractmethod
 
 import pandas as pd
 
-from crypto_backtest.data.base import DataSource
 from crypto_backtest.exceptions import ConfigError, DataNotFoundError
-
+from crypto_backtest.data.base import STABLE_PAIRS, DataSource
 
 class Universe(ABC):
     """Classe abstraite : une sous-classe dit d'où viennent les candidats."""
 
-    def __init__(self, min_history_days: int = 30):
+    def __init__(self, min_history_days: int = 30, include_stables: bool = False):
         if min_history_days < 1:
             raise ConfigError(f"min_history_days doit être >= 1 (reçu : {min_history_days}).")
         self.min_history_days = min_history_days
+        self.include_stables = include_stables
 
     @abstractmethod
     def candidates(self, prices: pd.DataFrame) -> list[str]:
@@ -35,7 +35,8 @@ class Universe(ABC):
         if date not in prices.index:
             raise DataNotFoundError(f"Pas de prix à la date {date.date()}.")
         needed = max(self.min_history_days, required_history)
-        candidates = self.candidates(prices)
+        candidates = [p for p in self.candidates(prices)
+              if self.include_stables or p not in STABLE_PAIRS]
         window = prices.loc[:date, candidates]    # on ne regarde jamais après `date`
         ok = (window.count() >= needed) & window.iloc[-1].notna()
 
@@ -57,8 +58,8 @@ class ThemeUniverse(Universe):
     """Paires appartenant à au moins un des thèmes CoinGecko demandés (union)."""
 
     def __init__(self, themes: str | list[str], data_source: DataSource,
-                 min_history_days: int = 30):
-        super().__init__(min_history_days)
+             min_history_days: int = 30, include_stables: bool = False):
+        super().__init__(min_history_days, include_stables)
         self.themes = [themes] if isinstance(themes, str) else list(themes)
         if not self.themes:
             raise ConfigError("Au moins un thème est requis.")

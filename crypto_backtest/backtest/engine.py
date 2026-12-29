@@ -47,14 +47,14 @@ def _build_source(cfg: dict) -> DataSource:
 def build_universe(cfg: dict, source: DataSource) -> Universe:
     kind = cfg.get("type", "market")
     min_history = cfg.get("min_history_days", 30)
-
+    include = cfg.get("include_stables", False)
     if kind == "market":
-        return MarketUniverse(min_history)
+        return MarketUniverse(min_history, include)
     if kind == "theme":
         themes = cfg.get("themes")
         if not themes:
             raise ConfigError("Un univers 'theme' demande une clé 'themes' non vide.")
-        return ThemeUniverse(themes, source, min_history)
+        return ThemeUniverse(themes, source, min_history, include)
     raise ConfigError(f"Univers inconnu : '{kind}' (market ou theme).")
 
 

@@ -184,6 +184,8 @@ def main() -> None:
         return
     mapping = download_mapping(cg, symbols)
     failed = download_marketcaps(cg, mapping)
+    if "mcap" in sys.argv[1:]:
+        return
     download_themes(cg)
 
     print(f"\nTerminé. Fichiers dans {DATA_DIR}")
