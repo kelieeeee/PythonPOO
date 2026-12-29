@@ -11,7 +11,7 @@ from abc import ABC, abstractmethod
 import pandas as pd
 
 from crypto_backtest.exceptions import ConfigError, DataNotFoundError
-from crypto_backtest.data.base import STABLE_PAIRS, DataSource
+from crypto_backtest.data.base_data import STABLE_PAIRS, DataSource
 
 class Universe(ABC):
     """Classe abstraite : une sous-classe dit d'où viennent les candidats."""

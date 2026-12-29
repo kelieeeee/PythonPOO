@@ -6,7 +6,7 @@ import pandas as pd
 
 from crypto_backtest.exceptions import (DataError, DataNotFoundError,
                                         MarketCapHistoryUnavailableError)
-from crypto_backtest.data.base import DataSource
+from crypto_backtest.data.base_data import DataSource
 
 
 class CsvDataSource(DataSource):

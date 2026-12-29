@@ -12,7 +12,7 @@ import pandas as pd
 from binance.client import Client
 from pycoingecko import CoinGeckoAPI
 
-from crypto_backtest.data.base import DataSource
+from crypto_backtest.data.base_data import DataSource
 from crypto_backtest.exceptions import (DataNotFoundError,
                                         MarketCapHistoryUnavailableError, DataFetchError)
 

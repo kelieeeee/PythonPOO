@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 
-from crypto_backtest.backtest.base import (MarketData, build, price_window, get_required_params)
+from crypto_backtest.backtest.base_backtest import (MarketData, build, price_window, get_required_params)
 from crypto_backtest.backtest import selections, weightings, constraints
 from crypto_backtest.exceptions import ConfigError, DataNotFoundError
 

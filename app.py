@@ -15,7 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from crypto_backtest.backtest import BacktestResult, run_backtest
-from crypto_backtest.backtest.base import build, available, label, get_required_params
+from crypto_backtest.backtest.base_backtest import build, available, label, get_required_params
 from crypto_backtest.backtest.engine import build_universe, target_weights
 from crypto_backtest.data import CsvDataSource
 

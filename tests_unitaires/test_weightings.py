@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 
-from crypto_backtest.backtest.base import MarketData
+from crypto_backtest.backtest.base_backtest import MarketData
 from crypto_backtest.backtest.weightings import (EqualWeighting, MarketCapWeighting, InverseVolatilityWeighting)
 from crypto_backtest.exceptions import (ConfigError, DataNotFoundError)
 

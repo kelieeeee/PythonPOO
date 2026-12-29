@@ -1,8 +1,8 @@
 """Contraintes sur les poids cibles."""
 import pandas as pd
 
-from crypto_backtest.backtest.base import Constraint, register_constraint
-from crypto_backtest.data.base import STABLE_PAIRS
+from crypto_backtest.backtest.base_backtest import Constraint, register_constraint
+from crypto_backtest.data.base_data import STABLE_PAIRS
 from crypto_backtest.exceptions import ConfigError
 
 

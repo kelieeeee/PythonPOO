@@ -23,10 +23,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from crypto_backtest.backtest.base import MarketData, build
+from crypto_backtest.backtest.base_backtest import MarketData, build
 from crypto_backtest.backtest.results import BacktestResult, compute_metrics
 from crypto_backtest.backtest.universe import MarketUniverse, ThemeUniverse, Universe
-from crypto_backtest.data.base import DataSource
+from crypto_backtest.data.base_data import DataSource
 from crypto_backtest.data import CsvDataSource
 from crypto_backtest.data.api_source import ApiDataSource
 from crypto_backtest.exceptions import BacktestError, ConfigError, DataNotFoundError

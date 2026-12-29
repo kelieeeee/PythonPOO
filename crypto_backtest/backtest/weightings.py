@@ -1,7 +1,7 @@
 """Pondérations concrètes. Chaque classe s'enregistre sous le nom utilisé dans la config."""
 import pandas as pd
 
-from crypto_backtest.backtest.base import (MarketData, Weighting, price_window,
+from crypto_backtest.backtest.base_backtest import (MarketData, Weighting, price_window,
                                           register_weighting)
 from crypto_backtest.exceptions import ConfigError, DataNotFoundError
 
