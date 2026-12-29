@@ -102,7 +102,7 @@ def test_run_backtest_rejects_less_than_two_price_dates(prices, config):
 
     with pytest.raises(DataNotFoundError):
         run_backtest(config, source)
-        
+
 
 def test_run_backtest_rejects_no_eligible_assets(prices, config):
     config["universe"]["min_history_days"] = 10
@@ -298,4 +298,70 @@ def test_target_weights_rejects_no_eligible_assets(market_data):
         )
 
 
-# test de run_backtest
+def test_run_backtest_applies_stablecoin_cap():
+    prices = pd.DataFrame(
+        {
+            "BTCUSDT": [100, 110, 120, 130],
+            "ETHUSDT": [100, 105, 110, 115],
+            "SOLUSDT": [100, 103, 106, 109],
+            "USDCUSDT": [1, 1, 1, 1],
+            "DAIUSDT": [1, 1, 1, 1],
+        },
+        index=pd.date_range("2026-01-01", periods=4),
+    )
+
+    config = {
+        "start": "2026-01-02",
+        "end": "2026-01-04",
+        "universe": {
+            "type": "market",
+            "min_history_days": 2,
+            "include_stables": True,
+        },
+        "strategy": {
+            "selection": {
+                "type": "momentum",
+                "n": 5,
+                "lookback": 1,
+            },
+            "weighting": {
+                "type": "equal",
+            },
+            "constraints": [
+                {
+                    "type": "max_stable",
+                    "limit": 0.20,
+                    "max_weight": 0.30,
+                },
+                {
+                    "type": "max_weight",
+                    "limit": 0.30,
+                },
+            ],
+        },
+        "rebalance": "monthly",
+    }
+
+    result = run_backtest(config, source=FakeDataSource(prices))
+
+    weights = result.target_weights.iloc[0]
+
+    # Tous les actifs sont bien sélectionnés.
+    assert len(weights) == 5
+
+    # Le portefeuille totalise 100 %.
+    assert weights.sum() == pytest.approx(1.0)
+
+    # Le poids total des stablecoins ne dépasse pas 20 %.
+    stable_weights = weights[["USDCUSDT", "DAIUSDT"]]
+    assert stable_weights.sum() == pytest.approx(0.20)
+
+    # Chaque actif respecte le plafond individuel de 30 %.
+    assert (weights <= 0.30 + 1e-12).all()
+
+    # Les cryptos récupèrent proportionnellement le poids libéré.
+    crypto_weights = weights[["BTCUSDT", "ETHUSDT", "SOLUSDT"]]
+    assert crypto_weights.sum() == pytest.approx(0.80)
+    assert all(w == pytest.approx(0.80 / 3)
+        for w in crypto_weights
+    )

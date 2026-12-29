@@ -44,6 +44,8 @@ class MaxStable(Constraint):
         if not 0 <= limit <= 1:
             raise ConfigError(f"limit doit être dans [0, 1] (reçu : {limit}).")
         self.limit, self.max_weight = limit, max_weight
+        if not 0 < max_weight <= 1:
+            raise ConfigError(f"max_weight doit être dans ]0, 1] (reçu : {max_weight}).")
 
     def apply(self, weights: pd.Series) -> pd.Series:
         stable = weights.index.isin(STABLE_PAIRS)
