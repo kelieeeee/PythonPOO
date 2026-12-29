@@ -151,11 +151,11 @@ download_data.py        téléchargement des CSV
 crypto_backtest/
   exceptions.py         exceptions du package
   data/
-    base.py             DataSource (classe abstraite), STABLE_PAIRS
+    base_data.py        DataSource (classe abstraite), STABLE_PAIRS
     csv_source.py       lecture des CSV locaux
     api_source.py       Binance et CoinGecko en direct, avec cache
   backtest/
-    base.py             Selection, Weighting, Constraint et registre
+    base_backtest.py    Selection, Weighting, Constraint et registre
     selections.py       sélections
     weightings.py       pondérations
     constraints.py      contraintes
@@ -190,7 +190,7 @@ Le moteur ne change pas. Placée dans un module importé par le package, la sél
 
 ## Limites
 
-- **Market caps** : CoinGecko ne fournit que 365 jours. Une stratégie qui les utilise avant la première date disponible est refusée (`MarketCapHistoryUnavailableError`). La market cap actuelle n'est jamais appliquée au passé.
+- **Market caps** : en mode API, CoinGecko ne fournit que les 365 derniers jours ; tout backtest nécessitant des market caps avant cette période est refusé (`MarketCapHistoryUnavailableError`). En mode CSV local, le moteur utilise tout l'historique disponible dans `local_csv/marketcap.csv`, sans limite fixe d'un an. Le script `download_data.py` conserve les anciennes données et les complète avec les nouvelles récupérées auprès de CoinGecko : l'historique local peut donc dépasser 365 jours après plusieurs mises à jour.
 - **Biais du survivant** : seules les paires encore cotées au moment du téléchargement sont prises en compte.
 - **Thèmes** : leur composition est celle du jour du téléchargement, y compris pour les dates passées.
 - **Mode API** : environ 13 secondes par appel CoinGecko. Restreindre `api_symbols`.
