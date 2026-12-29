@@ -23,7 +23,7 @@ from crypto_backtest.data.api_source import ApiDataSource
 from crypto_backtest.exceptions import BacktestError, ConfigError
 
 
-DATA_DIR = Path(os.getenv("CRYPTO_DATA_DIR", Path(__file__).parent / "data"))
+DATA_DIR = Path(os.getenv("CRYPTO_DATA_DIR", Path(__file__).parent / "local_csv"))
 MARKET_CAPS_FILE = "marketcap.csv"
 
 REBALANCE = {"Quotidien": "daily", "Hebdomadaire": "weekly", "Mensuel": "monthly",

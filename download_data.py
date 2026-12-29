@@ -17,7 +17,7 @@ from pycoingecko import CoinGeckoAPI
 
 from crypto_backtest.exceptions import DataFetchError
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR = Path(__file__).resolve().parent / "local_csv"
 MCAP_DIR = DATA_DIR / "marketcap_raw"
 THEMES_CACHE = DATA_DIR / "_themes_cache.json"
 

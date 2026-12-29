@@ -38,10 +38,10 @@ _PERIODS = {"daily": "D", "weekly": "W", "monthly": "M", "quarterly": "Q"}
 def _build_source(cfg: dict) -> DataSource:
     kind = cfg.get("data_source", "csv")
     if kind == "csv":
-        directory = cfg.get("data_dir") or os.getenv("CRYPTO_DATA_DIR") or Path.cwd() / "data"
+        directory = cfg.get("data_dir") or os.getenv("CRYPTO_DATA_DIR") or Path.cwd() / "local_csv"
         return CsvDataSource(directory, market_caps_file=cfg.get("market_caps_file", "marketcap.csv"))
     if kind == "api":
-        return ApiDataSource(cfg.get("cache_dir", "data/api_cache"), symbols=cfg.get("api_symbols"))
+        return ApiDataSource(cfg.get("cache_dir", "local_csv/api_cache"), symbols=cfg.get("api_symbols"))
     raise ConfigError(f"Source de données inconnue : '{kind}' (csv ou api).")
 
 def build_universe(cfg: dict, source: DataSource) -> Universe:

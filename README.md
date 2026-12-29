@@ -16,7 +16,7 @@ py -m pip install pandas numpy streamlit python-binance pycoingecko pytest
 py download_data.py
 ```
 
-Le script écrit dans `data/` les fichiers `prices.csv`, `mapping.csv`, `marketcap.csv` et `categories.csv`. Sans clé CoinGecko, le téléchargement complet prend plusieurs heures.
+Le script écrit dans `local_csv/` les fichiers `prices.csv`, `mapping.csv`, `marketcap.csv` et `categories.csv`. Sans clé CoinGecko, le téléchargement complet prend plusieurs heures.
 
 ### 2. Lancer l'interface
 
@@ -55,7 +55,7 @@ result.effective_weights.to_csv("effective_weights.csv")
 | `rebalance` | `daily`, `weekly`, `monthly`, `quarterly` | `monthly` |
 | `risk_free_rate` | taux sans risque annuel | `0` |
 | `data_source` | `csv` ou `api` | `csv` |
-| `data_dir` | dossier des CSV | `./data` |
+| `data_dir` | dossier des CSV | `./local_csv` |
 | `api_symbols` | paires chargées en mode API | toutes |
 | `universe.type` | `market` ou `theme` | `market` |
 | `universe.themes` | identifiants de thèmes CoinGecko | obligatoire si `theme` |

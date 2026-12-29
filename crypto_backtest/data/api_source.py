@@ -33,7 +33,7 @@ class ApiDataSource(DataSource):
     ce qui est très long pour les market caps (un appel CoinGecko par actif).
     """
 
-    def __init__(self, cache_dir="data/api_cache", symbols=None, pause=13.0, retries=4,
+    def __init__(self, cache_dir="local_csv/api_cache", symbols=None, pause=13.0, retries=4,
                  binance_client=None, coingecko_client=None):
         self.cache_dir = Path(cache_dir)
         self.requested = None if symbols is None else list(dict.fromkeys(symbols))
