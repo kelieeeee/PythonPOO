@@ -11,7 +11,7 @@ Config :
   "rebalance": "monthly",                 # daily | weekly | monthly | quarterly (défaut monthly)
   "risk_free_rate": 0.0,                  # annuel, défaut 0
   "data_source": "csv",                   # défaut csv
-  "data_dir": "data",                     # défaut $CRYPTO_DATA_DIR ou ./data
+  "data_dir": "local_csv",                     # défaut $CRYPTO_DATA_DIR ou ./local_csv
   "market_caps_file": "marketcap.csv",    # défaut marketcap.csv
   "universe": {"type": "market" | "theme", "themes": [...], "min_history_days": 30},
   "strategy": {"selection": {...}, "weighting": {...}, "constraints": [{...}]},
