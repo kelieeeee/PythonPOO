@@ -64,3 +64,53 @@ def test_constraints_respect_priority_regardless_of_declaration_order():
     assert weights.sum() == pytest.approx(1.0)
     assert weights.max() <= 0.30 + 1e-12
     assert weights[stable].sum() == pytest.approx(0.20)
+
+
+def test_max_stable_rejects_portfolio_with_only_stablecoins():
+    constraint = MaxStable(limit=0.20)
+
+    weights = pd.Series({
+        "USDCUSDT": 0.60,
+        "DAIUSDT": 0.40,
+    })
+
+    with pytest.raises(ConfigError, match="Pas assez de cryptos"):
+        constraint.apply(weights)
+
+
+def test_max_stable_rejects_insufficient_crypto_capacity():
+    weights = pd.Series({
+        "BTCUSDT": 0.20,
+        "ETHUSDT": 0.20,
+        "USDCUSDT": 0.60,
+    })
+
+    constraint = MaxStable(limit=0.20, max_weight=0.30)
+
+    with pytest.raises(ConfigError, match="Pas assez de cryptos"):
+        constraint.apply(weights)
+
+
+def test_max_stable_does_nothing_without_stablecoins():
+    weights = pd.Series({
+        "BTCUSDT": 0.40,
+        "ETHUSDT": 0.35,
+        "SOLUSDT": 0.25,
+    })
+
+    constraint = MaxStable(limit=0.20)
+    result = constraint.apply(weights)
+    pd.testing.assert_series_equal(result, weights)
+
+
+def test_max_stable_does_nothing_when_below_limit():
+    weights = pd.Series({
+        "BTCUSDT": 0.40,
+        "ETHUSDT": 0.35,
+        "USDCUSDT": 0.15,
+        "DAIUSDT": 0.10,
+    })
+
+    constraint = MaxStable(limit=0.30)
+    result = constraint.apply(weights)
+    pd.testing.assert_series_equal(result, weights)
