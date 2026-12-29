@@ -98,7 +98,7 @@ def target_weights(date, prices, market_caps, universe, selection, weighting, co
     
     selected = selection.select(date, pairs, data)
     weights = weighting.weights(date, selected, data)
-    for constraint in constraints:
+    for constraint in sorted(constraints, key=lambda c: c.priority):
         weights = constraint.apply(weights)
     missing = [p for p in weights.index if p not in prices.columns or pd.isna(prices.at[date, p])]
     if missing:

@@ -47,6 +47,8 @@ class Weighting(ABC):
 class Constraint(ABC):
     """Modifie des poids cibles (ex. poids maximal) en conservant une somme de 1."""
 
+    priority: int = 0
+
     @abstractmethod
     def apply(self, weights: pd.Series) -> pd.Series:
         """Poids après contrainte."""

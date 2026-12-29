@@ -39,7 +39,7 @@ class MaxWeight(Constraint):
 @register_constraint("max_stable")
 class MaxStable(Constraint):
     """Plafonne le poids total des stablecoins, l'excès va aux cryptos."""
-
+    priority = 100
     def __init__(self, limit: float, max_weight: float = 1.0):
         if not 0 <= limit <= 1:
             raise ConfigError(f"limit doit être dans [0, 1] (reçu : {limit}).")
