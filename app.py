@@ -17,7 +17,6 @@ import streamlit as st
 from crypto_backtest.backtest import BacktestResult, run_backtest
 from crypto_backtest.backtest.base import build, available, label, get_required_params
 from crypto_backtest.backtest.engine import build_universe, target_weights
-from crypto_backtest.data.base import STABLE_PAIRS
 from crypto_backtest.data import CsvDataSource
 
 from crypto_backtest.data.api_source import ApiDataSource
@@ -100,7 +99,7 @@ if mode == "theme":
 else:
     universe_cfg["type"] = "market"
 
-universe_cfg["include_stables"] = st.sidebar.checkbox("Inclure les stablecoins / devises", value=False)
+universe_cfg["include_stables"] = st.sidebar.checkbox("Inclure les stablecoins", value=False)
 
 # ################################## pour la sélection des titres #####################################
 sel_type = st.sidebar.selectbox("Sélection", ALL_SELECTIONS, index=ALL_SELECTIONS.index(spec["selection"]),
