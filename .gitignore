@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+test_env/
+coingecko_key.txt
+data/api_cache/
+data/marketcap_raw/
+data/_themes_cache.json
+*.tmp
