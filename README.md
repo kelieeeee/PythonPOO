@@ -26,6 +26,9 @@ py -m streamlit run app.py
 
 ### 3. Ou appeler le moteur en Python
 
+L'interface Streamlit constitue le mode d'utilisation principal : l'utilisateur y définit sa stratégie et ses paramètres. Le moteur peut également être utilisé indépendamment de l'interface, en lui passant directement un dictionnaire Python config, comme dans l'exemple ci-dessous.
+
+
 ```python
 from crypto_backtest.backtest import run_backtest
 
