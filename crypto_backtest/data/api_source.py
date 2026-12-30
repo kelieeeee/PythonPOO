@@ -42,6 +42,11 @@ class ApiDataSource(DataSource):
         self._binance_client = binance_client
         self._cg_client = coingecko_client
         self._last_cg_call = 0.0
+        self.on_progress = None
+
+    def _progress(self, message: str, fraction: float | None = None) -> None:
+        if self.on_progress is not None:
+            self.on_progress(message, fraction)
 
     # --- clients et appels ---
     def _binance(self, method: str, *args):
@@ -62,10 +67,16 @@ class ApiDataSource(DataSource):
             except Exception as exc:
                 if attempt == self.retries:
                     raise DataFetchError(f"Erreur CoinGecko ({method}) : {exc}") from exc
-                time.sleep(65 if "429" in str(exc) else 5 * attempt)
+                wait = 65 if "429" in str(exc) else 5 * attempt
+                self._progress(f"CoinGecko ne répond pas, nouvel essai dans {wait} s…")
+                time.sleep(wait)
             finally:
                 self._last_cg_call = time.monotonic()
 
+    def _is_fresh(self, name: str) -> bool:
+        path = self.cache_dir / f"{name}.csv"
+        return (path.exists()
+                and pd.Timestamp(path.stat().st_mtime, unit="s").normalize() == _today())
     # --- cache disque ---
     def _cached(self, name: str, fetch) -> pd.DataFrame:
         path = self.cache_dir / f"{name}.csv"
@@ -100,6 +111,7 @@ class ApiDataSource(DataSource):
         def fetch():
             rows, page = [], 1
             while True:
+                self._progress(f"Correspondance Binance / CoinGecko : page {page}")
                 data = self._coingecko("get_exchanges_tickers_by_id", id="binance", page=page)
                 tickers = data.get("tickers", [])
                 if not tickers:
@@ -154,7 +166,11 @@ class ApiDataSource(DataSource):
         return out
 
     def get_prices(self, start, end):
-        prices = pd.DataFrame({s: self._price_series(s) for s in self._symbols}).sort_index()
+        symbols, series = self._symbols, {}
+        for i, s in enumerate(symbols, 1):
+            self._progress(f"Prix Binance : {i}/{len(symbols)} ({s})", i / len(symbols))
+            series[s] = self._price_series(s)
+        prices = pd.DataFrame(series).sort_index()
 
         if prices.empty:
             raise DataNotFoundError("Aucun prix renvoyé par Binance.")
@@ -172,7 +188,17 @@ class ApiDataSource(DataSource):
 
         ids = dict(zip(self._mapping["symbol"], self._mapping["coin_id"]))
 
-        caps = pd.DataFrame({s: self._market_cap_series(s, ids[s]) for s in self._symbols if s in ids}).sort_index()
+        symbols = [s for s in self._symbols if s in ids]
+        to_fetch = sum(not self._is_fresh(f"market_caps/{s}") for s in symbols)
+        series = {}
+        for i, s in enumerate(symbols, 1):
+            if not self._is_fresh(f"market_caps/{s}"):
+                minutes = max(1, round(to_fetch * self.pause / 60))
+                self._progress(f"Market caps : {i}/{len(symbols)} ({s}), "
+                               f"environ {minutes} min restante(s)", (i - 1) / len(symbols))
+                to_fetch -= 1
+            series[s] = self._market_cap_series(s, ids[s])
+        caps = pd.DataFrame(series).sort_index()
 
         if caps.empty:
             raise DataNotFoundError("Aucune market cap renvoyée par CoinGecko.")

@@ -69,9 +69,22 @@ def market_cap_window(kind: str):
     dates = pd.read_csv(DATA_DIR / MARKET_CAPS_FILE, usecols=["date"], parse_dates=["date"])["date"]
     return dates.min(), dates.max()
 
+progress_box = st.empty()
 
+
+def show_progress(message: str, fraction: float | None = None) -> None:
+    if fraction is None:
+        progress_box.info(message)
+    else:
+        progress_box.progress(fraction, text=message)
+
+
+if data_source == "api":
+    st.info("Mode API : le premier chargement peut prendre plusieurs minutes. Ce n'est pas un blocage.")
 try:
     source = get_source(data_source, symbols)
+    if data_source == "api":
+        source.on_progress = show_progress
     with st.spinner("Chargement des données…"):
         prices_all = source.get_prices("2017-01-01", "2100-01-01")
         themes_available = source.list_themes()
@@ -232,7 +245,7 @@ try: # checks préalables pour être sûr que la config est ok
     source.get_prices(config["start"], config["end"])
     if needs_market_cap:
         source.get_market_caps(config["start"], config["end"])     # MarketCapHistoryUnavailableError si hors fenêtre
-
+    progress_box.empty()
     st.success("Configuration valide")
 except BacktestError as exc:
     st.error(f"{type(exc).__name__} : {exc}")
@@ -245,6 +258,7 @@ if st.button("Lancer le backtest", type="primary"):
     try:
         with st.spinner("Backtest en cours…"):
             st.session_state["result"] = run_backtest(config, source=source)
+            progress_box.empty()    
     except BacktestError as exc:
         st.session_state.pop("result", None)
         st.error(f"{type(exc).__name__} : {exc}")
