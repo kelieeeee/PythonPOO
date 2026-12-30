@@ -31,8 +31,13 @@ from crypto_backtest.data import CsvDataSource
 from crypto_backtest.data.api_source import ApiDataSource
 from crypto_backtest.exceptions import BacktestError, ConfigError, DataNotFoundError
 
-_PERIODS = {"daily": "D", "weekly": "W", "monthly": "M", "quarterly": "Q"}
-
+# Pas entre deux rebalancements, mesuré à partir de la date de début du backtest.
+_STEPS = {
+    "daily": pd.DateOffset(days=1),
+    "weekly": pd.DateOffset(weeks=1),
+    "monthly": pd.DateOffset(months=1),
+    "quarterly": pd.DateOffset(months=3),
+}
 
 # ------------------------------------------------------------------ construction depuis la config
 def _build_source(cfg: dict) -> DataSource:
@@ -75,15 +80,22 @@ def _check_config(config: dict) -> None:
     if config.get("initial_value", 100.0) <= 0:
         raise ConfigError("initial_value doit être strictement positive.")
     freq = config.get("rebalance", "monthly")
-    if freq not in _PERIODS:
-        raise ConfigError(f"Fréquence inconnue : '{freq}'. Disponibles : {', '.join(_PERIODS)}.")
-
+    if freq not in _STEPS:
+        raise ConfigError(f"Fréquence inconnue : '{freq}'. Disponibles : {', '.join(_STEPS)}.")
 # ------------------------------------------------------------------ calendrier
 def rebalance_dates(index: pd.DatetimeIndex, frequency: str) -> set[pd.Timestamp]:
-    """Première date de chaque période (la date de début est toujours un rebalancement)."""
-    periods = index.to_period(_PERIODS[frequency])
-    return set(index.to_series().groupby(periods).first())
+    """Date de début, puis une date par pas (jour, semaine, mois, trimestre) à partir du départ.
 
+    Chaque date cible est calculée depuis le départ (départ + k pas).
+    Si la date cible n'a pas de prix, on prend la première date disponible qui suit.
+    """
+    dates, k = set(), 0
+    while (target := index[0] + _STEPS[frequency] * k) <= index[-1]:
+        position = index.searchsorted(target)
+        if position < len(index):
+            dates.add(index[position])
+        k += 1
+    return dates
 # ------------------------------------------------------------------ poids cibles à une date de rebalancement
 
 def target_weights(date, prices, market_caps, universe, selection, weighting, constraints) -> pd.Series:

@@ -141,7 +141,7 @@ L'interface permet d'exporter ces quatre sorties en CSV.
 ## Règles du backtest
 
 - Les poids calculés à la date D avec les données disponibles à D s'appliquent à partir de D+1.
-- Le rebalancement a lieu à la première date de chaque période, et à la date de début.
+- Le rebalancement a lieu à la date de début, puis tous les jours, semaines, mois ou trimestres à partir de cette date (départ le 28/03 en `monthly` : 28/03, 28/04, 28/05…). Si la date cible n'a pas de prix, la première date suivante est utilisée.
 - Entre deux rebalancements, les poids dérivent avec les prix (buy and hold).
 - Un actif est éligible s'il a un prix à la date et au moins `max(min_history_days, historique exigé par les briques)` prix observés.
 - Un prix manquant en cours de période donne un rendement nul.

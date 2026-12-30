@@ -54,15 +54,57 @@ def config():
     }
 
 
-def test_rebalance_dates_returns_first_date_of_each_month():
-    dates = pd.date_range("2026-01-30", "2026-02-03")
+def _dates(result):
+    return [d.strftime("%Y-%m-%d") for d in sorted(result)]
 
-    result = rebalance_dates(dates, "monthly")
 
-    assert result == {
-        pd.Timestamp("2026-01-30"),
-        pd.Timestamp("2026-02-01"),
-    }
+def test_rebalance_dates_monthly_every_month_from_the_start_date():
+    dates = pd.date_range("2026-03-28", "2026-07-10")
+
+    assert _dates(rebalance_dates(dates, "monthly")) == [
+        "2026-03-28", "2026-04-28", "2026-05-28", "2026-06-28"]
+
+
+def test_rebalance_dates_quarterly_every_three_months_from_the_start_date():
+    dates = pd.date_range("2026-03-28", "2026-12-31")
+
+    assert _dates(rebalance_dates(dates, "quarterly")) == [
+        "2026-03-28", "2026-06-28", "2026-09-28", "2026-12-28"]
+
+
+def test_rebalance_dates_weekly_every_seven_days_from_the_start_date():
+    dates = pd.date_range("2026-03-04", "2026-03-31")
+
+    assert _dates(rebalance_dates(dates, "weekly")) == [
+        "2026-03-04", "2026-03-11", "2026-03-18", "2026-03-25"]
+
+
+def test_rebalance_dates_daily_uses_every_date():
+    dates = pd.date_range("2026-03-01", "2026-03-10")
+
+    assert rebalance_dates(dates, "daily") == set(dates)
+
+
+def test_rebalance_dates_always_include_the_start_date():
+    dates = pd.date_range("2026-03-28", "2026-03-30")
+
+    for frequency in ("daily", "weekly", "monthly", "quarterly"):
+        assert pd.Timestamp("2026-03-28") in rebalance_dates(dates, frequency)
+    assert _dates(rebalance_dates(dates, "monthly")) == ["2026-03-28"]
+
+
+def test_rebalance_dates_month_end_start_does_not_drift():
+    dates = pd.date_range("2026-01-31", "2026-06-30")
+
+    assert _dates(rebalance_dates(dates, "monthly")) == [
+        "2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30", "2026-05-31", "2026-06-30"]
+
+
+def test_rebalance_dates_use_next_available_date_when_target_has_no_price():
+    dates = pd.date_range("2026-03-28", "2026-05-31").drop(pd.Timestamp("2026-04-28"))
+
+    assert _dates(rebalance_dates(dates, "monthly")) == [
+        "2026-03-28", "2026-04-29", "2026-05-28"]
 
 
 def test_run_backtest_selects_asset_with_best_momentum(prices, config):
